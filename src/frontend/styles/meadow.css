@@ -105,6 +105,17 @@
   outline-offset: calc(-3px - var(--card-gap, 3px));
 }
 
+/* The phrase sits inside its field and leaves room for the outline and the 4px gaze frame. */
+:root[data-appearance="meadow"] .output-block .output-text {
+  width: calc(100% - 12px);
+  height: calc(100% - 8px);
+  margin: 4px 8px 4px 4px;
+}
+
+:root[data-appearance="meadow"] .output-text .eyebtn.card {
+  background: transparent !important;
+}
+
 :root[data-appearance="meadow"] .typing {
   --card-gap: 2px;
   --card-radius: 10px;

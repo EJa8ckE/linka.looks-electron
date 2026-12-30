@@ -141,6 +141,8 @@ test("both looks give the tracker the same zones", async () => {
         if (name === "quiz" || name === "categories")
           await page.getByRole("button", { name: "Начать" }).click();
         await expect(page.locator(".v-overlay--active")).toHaveCount(0);
+        // The cards join the zones only after the start dialog has let them go.
+        if (name === "quiz") await expect(page.locator(".cards > .eyebtn.eye")).toHaveCount(4);
         if (name === "categories") await expect(page.locator(".category-card")).not.toHaveCount(0);
         found[name] = (await gazeZones(app, page)).bounds;
         await page.screenshot({ path: join(screenshotDir, `${name}-${appearance}.png`) });
@@ -222,6 +224,28 @@ test("the meadow draws a gap that still answers to gaze", async () => {
     expect(inset).toBeCloseTo(3, 1);
     await send("eye-click", { count: 1 });
     await expect(page.locator(".output-text .card")).toHaveCount(1);
+
+    // The phrase stays inside its field: more cards than fit, and none of them over the outline.
+    for (let i = 0; i < 7; i++) await card.click();
+    await expect(page.locator(".output-text .card")).toHaveCount(8);
+    const phrase = await page.locator(".output-block").evaluate((block) => {
+      const field = block.getBoundingClientRect();
+      const strip = block.querySelector(".output-text")!.getBoundingClientRect();
+      const phraseCard = block.querySelector(".output-text .card")!;
+      const bounds = phraseCard.getBoundingClientRect();
+      return {
+        top: Math.min(strip.top, bounds.top) - field.top,
+        bottom: field.bottom - Math.max(strip.bottom, bounds.bottom),
+        right: field.right - strip.right,
+        background: getComputedStyle(phraseCard).backgroundColor
+      };
+    });
+    // 3px gap and a 4px gaze frame.
+    expect(phrase.top).toBeGreaterThanOrEqual(7);
+    expect(phrase.bottom).toBeGreaterThanOrEqual(7);
+    expect(phrase.right).toBeGreaterThanOrEqual(7);
+    expect(phrase.background).toBe("rgba(0, 0, 0, 0)");
+    await page.screenshot({ path: join(screenshotDir, "phrase-meadow.png") });
 
     await show(page, "/set/§Сетка 10x6.linka", "meadow");
     await expect(page.locator(".cards > .eyebtn")).toHaveCount(60);

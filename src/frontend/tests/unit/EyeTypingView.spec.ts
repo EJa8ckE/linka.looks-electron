@@ -25,7 +25,10 @@ const suggestion = (word: string): TypingEdit => ({
   draft: { text: word + " ", caret: Array.from(word).length + 1 }
 });
 
-const tts = vi.hoisted(() => ({ playText: vi.fn(async () => {}), stop: vi.fn() }));
+const tts = vi.hoisted(() => ({
+  playText: vi.fn(async (): Promise<string> => "completed"),
+  stop: vi.fn()
+}));
 vi.mock("@/frontend/utils/TTS", () => ({ TTS: { instance: tts } }));
 
 const wrappers: VueWrapper[] = [];
@@ -224,7 +227,7 @@ describe("eye typing UI", () => {
     let rejectSpeech: (reason: Error) => void = () => {};
     tts.playText.mockImplementationOnce(
       () =>
-        new Promise<void>((_, reject) => {
+        new Promise<string>((_, reject) => {
           rejectSpeech = reject;
         })
     );
@@ -554,7 +557,7 @@ describe("personal words on the keyboard", () => {
     wrapper.findAll(".predictions button").map((button) => button.attributes("aria-label"));
   afterEach(() => {
     eStore.set("personalWordsV1", undefined);
-    tts.playText.mockReset().mockResolvedValue(undefined);
+    tts.playText.mockReset().mockResolvedValue("completed");
   });
 
   it("puts two of them first, without repeats, and types the chosen one", async () => {
@@ -585,15 +588,57 @@ describe("personal words on the keyboard", () => {
     await click(wrapper, "Озвучить всё");
     await flushPromises();
     expect(loadPersonalWords().words).toEqual([]);
-    let finish = () => {};
-    tts.playText.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    for (const result of ["failed", "cancelled"]) {
+      tts.playText.mockResolvedValueOnce(result);
+      await click(wrapper, "Озвучить всё");
+      await flushPromises();
+      expect(loadPersonalWords().words, result).toEqual([]);
+    }
+    let finish = (_result: string) => {};
+    tts.playText.mockImplementationOnce(() => new Promise<string>((resolve) => (finish = resolve)));
     await click(wrapper, "Озвучить всё");
     await click(wrapper, "Стоп");
-    finish();
+    finish("completed");
     await flushPromises();
     expect(loadPersonalWords().words).toEqual([]);
     await click(wrapper, "Озвучить всё");
     await flushPromises();
     expect(loadPersonalWords().words).toMatchObject([{ word: "планшет", count: 1 }]);
+  });
+
+  it("counts a phrase typed again after clearing and offers the word at once", async () => {
+    eStore.set("personalWordsV1", { enabled: true, words: [] });
+    saveTypingDraft({ text: "", caret: 0 });
+    let answer = (_words: TypingEdit[]) => {};
+    const suggest = () => new Promise<TypingEdit[]>((resolve) => (answer = resolve));
+    const { wrapper } = await setup({ suggest });
+    const say = async () => {
+      for (const letter of "дом") await click(wrapper, letter);
+      await click(wrapper, "Озвучить всё");
+      await flushPromises();
+    };
+    await say();
+    await say();
+    // "домдом" continues the spoken word, so it is a different word.
+    expect(loadPersonalWords().words.map(({ word }) => word)).toEqual(["дом", "домдом"]);
+    for (let letter = 0; letter < 6; letter++) await click(wrapper, "Убрать символ");
+    await say();
+    expect(loadPersonalWords().words[0]).toMatchObject({ word: "дом", count: 2 });
+    await click(wrapper, "Убрать символ");
+    expect(shown(wrapper)[0]).toBe("дом");
+    answer([suggestion("дома")]);
+    await flushPromises();
+    expect(shown(wrapper).slice(0, 2)).toEqual(["дом", "дома"]);
+  });
+
+  it("refreshes the suggestions of the current draft when speech teaches a word", async () => {
+    const known = { word: "планшет", manual: false, count: 1, last: 20000 };
+    eStore.set("personalWordsV1", { enabled: true, words: [known] });
+    saveTypingDraft({ text: "планшет пла", caret: 11 });
+    const { wrapper } = await setup({ suggest: async () => [suggestion("план")] });
+    expect(shown(wrapper)[0]).toBe("план");
+    await click(wrapper, "Озвучить всё");
+    await flushPromises();
+    expect(shown(wrapper).slice(0, 2)).toEqual(["планшет", "план"]);
   });
 });

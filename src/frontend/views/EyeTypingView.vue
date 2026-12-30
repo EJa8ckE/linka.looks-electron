@@ -43,7 +43,8 @@
         :disabled="!suggestions[index - 1]"
         :class="{
           'prediction-empty': !suggestions[index - 1],
-          'prediction-personal': suggestions[index - 1]?.personal
+          'prediction-personal': suggestions[index - 1]?.personal,
+          'prediction-long': (suggestions[index - 1]?.word.length ?? 0) > 12
         }"
         :aria-label="suggestions[index - 1]?.word ?? predictionStatus"
         @click="acceptSuggestion(suggestions[index - 1])"
@@ -161,7 +162,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useLooksStore } from "@/frontend/store";
 import EyeButton from "@/frontend/components/EyeButton.vue";
@@ -178,6 +179,7 @@ import {
   learnSpoken,
   loadPersonalWords,
   matchPersonalWords,
+  resetSpoken,
   type PersonalWord
 } from "@/frontend/services/personalWords";
 import { TTS } from "@/frontend/utils/TTS";
@@ -198,10 +200,10 @@ try {
 } catch {
   error.value = "Не удалось загрузить черновик. Хранилище не изменено.";
 }
-let personalWords: readonly PersonalWord[] = [];
+const personalWords = shallowRef<readonly PersonalWord[]>([]);
 function readPersonalWords() {
   try {
-    personalWords = loadPersonalWords().words;
+    personalWords.value = loadPersonalWords().words;
   } catch (error) {
     // The words only shorten typing; without them the keyboard works as before.
     console.error("Personal words are unavailable", error);
@@ -210,7 +212,20 @@ function readPersonalWords() {
 readPersonalWords();
 const speaking = ref(false);
 let speechStopped = false;
-const suggestions = ref<readonly TypingEdit[]>([]);
+const modelWords = shallowRef<readonly TypingEdit[]>([]);
+const suggestions = computed<readonly TypingEdit[]>(() => {
+  const personal = personalEdits();
+  const words = modelWords.value;
+  return [
+    ...personal,
+    ...words.filter(
+      (edit, index) =>
+        /^[а-яё]+$/iu.test(edit.word) &&
+        words.findIndex((other) => other.word === edit.word) === index &&
+        !personal.some(({ word }) => word.toLowerCase() === edit.word.toLowerCase())
+    )
+  ].slice(0, SUGGESTION_SLOTS);
+});
 const output = ref<HTMLElement | null>(null);
 const caret = ref<HTMLElement | null>(null);
 const beforeCaret = computed(() => model.characters.slice(0, model.draft.caret).join(""));
@@ -220,6 +235,7 @@ const predictionStatus = "Нет подсказок";
 watch(
   () => model.draft,
   (draft) => {
+    if (!draft.text.trim()) resetSpoken();
     try {
       saveTypingDraft(draft);
       error.value = "";
@@ -242,25 +258,14 @@ watch(
       active = false;
       controller.abort();
     });
-    suggestions.value = [];
+    modelWords.value = [];
     if (!draftLoaded.value || model.language !== "ru" || !model.wordRange.prefix) return;
-    const personal = personalEdits();
-    suggestions.value = personal;
     try {
       const words = await (props.predictor ?? typingPredictor).suggest(
         { text: model.draft.text, caret: beforeCaret.value.length, language: model.language },
         controller.signal
       );
-      if (active)
-        suggestions.value = [
-          ...personal,
-          ...words.filter(
-            (edit, index) =>
-              /^[а-яё]+$/iu.test(edit.word) &&
-              words.findIndex((other) => other.word === edit.word) === index &&
-              !personal.some(({ word }) => word.toLowerCase() === edit.word.toLowerCase())
-          )
-        ].slice(0, SUGGESTION_SLOTS);
+      if (active) modelWords.value = words;
     } catch {
       // Manual typing remains available when the predictor fails.
     }
@@ -270,10 +275,10 @@ watch(
 
 function personalEdits(): TypingEdit[] {
   const { start, end, prefix } = model.wordRange;
-  if (end !== model.draft.caret) return [];
+  if (!draftLoaded.value || model.language !== "ru" || end !== model.draft.caret) return [];
   const before = model.characters.slice(0, start).join("");
   const after = model.characters.slice(end).join("");
-  return matchPersonalWords(personalWords, prefix).map((word) => {
+  return matchPersonalWords(personalWords.value, prefix).map((word) => {
     // As with the model's words: a space is added only at the end of the text.
     const typed = before + word + (after ? "" : " ");
     const caret = Array.from(typed).length + (after.startsWith(" ") ? 1 : 0);
@@ -323,8 +328,8 @@ async function speak() {
   speechStopped = false;
   const text = model.draft.text;
   try {
-    await TTS.instance.playText(text);
-    if (!speechStopped) rememberWords(text);
+    const result = await TTS.instance.playText(text);
+    if (result === "completed" && !speechStopped) rememberWords(text);
   } catch {
     if (!speechStopped) error.value = "Не удалось озвучить текст. Текст не изменён.";
   } finally {
@@ -554,6 +559,11 @@ onBeforeUnmount(() => {
   font-weight: 600;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* The button hides what does not fit, and a word must be readable before it is chosen. */
+.predictions :deep(.prediction-long) {
+  font-size: clamp(16px, 1.7vw, 30px);
+  line-height: 1.15;
 }
 .predictions :deep(.prediction-personal) {
   /* A frame would look like the button under the gaze, so the mark is a strip at the bottom. */

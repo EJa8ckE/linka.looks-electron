@@ -18,7 +18,7 @@ export interface PersonalWords {
 const key = "personalWordsV1";
 const MIN_PHRASES = 2;
 const MIN_LEARNED_LENGTH = 3;
-const MAX_LENGTH = 40;
+const MAX_LENGTH = 25;
 const MAX_LEARNED = 500;
 const HALF_LIFE_DAYS = 30;
 const MAX_SUGGESTIONS = 2;
@@ -148,6 +148,11 @@ export function learnSpoken(text: string) {
   const previous = spokenText;
   spokenText = text;
   learnPhrase(text, previous);
+}
+
+/** An emptied draft starts over: the same phrase typed again is a new one. */
+export function resetSpoken() {
+  spokenText = "";
 }
 
 export function matchPersonalWords(words: readonly PersonalWord[], prefix: string): string[] {

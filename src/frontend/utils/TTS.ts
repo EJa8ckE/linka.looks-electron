@@ -8,7 +8,7 @@ import { reactive } from "vue";
 import { Telemetry } from "./Telemetry";
 
 type UtteranceMode = "standard" | "direct" | "without-space";
-type PlaybackResult = "completed" | "failed" | "cancelled";
+export type PlaybackResult = "completed" | "failed" | "cancelled";
 
 export class TTS {
   isPlaying = false;
@@ -88,9 +88,14 @@ export class TTS {
     );
   }
 
-  public async playText(text: string, voice?: string, mode?: UtteranceMode): Promise<void> {
-    if (!text) return;
-    await this.playOperation(
+  /** A failed playback does not reject: check the result to know that the text was heard. */
+  public async playText(
+    text: string,
+    voice?: string,
+    mode?: UtteranceMode
+  ): Promise<PlaybackResult> {
+    if (!text) return "cancelled";
+    return await this.playOperation(
       async (active) => {
         const buffer = await tts(text, voice ?? this.resolveVoice(text));
         if (!active()) return "cancelled";
@@ -125,10 +130,10 @@ export class TTS {
     play: (active: () => boolean) => Promise<PlaybackResult>,
     force: boolean,
     mode?: UtteranceMode
-  ): Promise<void> {
+  ): Promise<PlaybackResult> {
     if (this.isPlaying) {
       this.stop();
-      if (!force) return;
+      if (!force) return "cancelled";
     }
     this.isPlaying = true;
     const active = () => this._finishOperation === finish;
@@ -140,7 +145,11 @@ export class TTS {
     };
     this._finishOperation = finish;
     try {
-      finish(await play(active));
+      const result = await play(active);
+      // A stop() while the last step was finishing has already ended the operation.
+      if (!active()) return "cancelled";
+      finish(result);
+      return result;
     } catch (error) {
       finish("failed");
       throw error;

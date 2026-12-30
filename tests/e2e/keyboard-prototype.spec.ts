@@ -635,3 +635,40 @@ for (const [width, height] of [
     await page.screenshot({ path: test.info().outputPath("long-output-caret.png") });
   });
 }
+
+test("the longest suggestion stays readable in every window size", async ({ page }) => {
+  await page.goto("/typing-prototype.html");
+  // 25 of the widest letters: the limit for a personal word.
+  await page.evaluate(() => {
+    const words = ["щ".repeat(25), "достопримечательностями", "воспользоваться"];
+    window.typingBridge.predict = async () =>
+      words.map((word) => ({ word, draft: { text: word, caret: word.length } }));
+  });
+  for (const [width, height] of [
+    [800, 600],
+    [1024, 600],
+    [1366, 768],
+    [1920, 1080]
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "щ", exact: true }).click();
+    const buttons = page.locator(".predictions button");
+    await expect(buttons.first()).toHaveText("щ".repeat(25));
+    const clipped = await buttons.evaluateAll((all) =>
+      all.slice(0, 3).flatMap((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const text = range.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return text.top < box.top ||
+          text.bottom > box.bottom ||
+          text.left < box.left ||
+          text.right > box.right
+          ? [{ word: button.textContent, text: text.toJSON(), box: box.toJSON() }]
+          : [];
+      })
+    );
+    expect(clipped, `${width}x${height}`).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`long-${width}.png`) });
+  }
+});

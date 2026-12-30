@@ -70,7 +70,7 @@ describe("personal words", () => {
   });
 
   it("rejects what is not one Russian word", () => {
-    for (const text of ["", " ", "два слова", "cat", "а1", "я".repeat(41)])
+    for (const text of ["", " ", "два слова", "cat", "а1", "я".repeat(26)])
       expect(addPersonalWord(text)).toBe(false);
     expect(names()).toEqual([]);
   });
@@ -96,7 +96,7 @@ describe("personal words", () => {
 
   it("keeps at most 500 remembered words and every manual one", () => {
     const words = Array.from({ length: 500 }, (_, index) => ({
-      word: "слово" + "а".repeat(index % 30) + String.fromCharCode(0x430 + (index % 32)),
+      word: "слово" + "а".repeat(index % 19) + String.fromCharCode(0x430 + (index % 32)),
       manual: false,
       count: 2,
       last: 1

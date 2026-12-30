@@ -12,12 +12,34 @@ async function navigate(page: Page, path: string) {
   }, path);
 }
 
+/** A tenth of a second of silence: words are remembered only after a finished playback. */
+function silence() {
+  const samples = 800;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(8000, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  return wav;
+}
+
 test("personal words: adding, remembering after speech, restart and forgetting", async () => {
   test.setTimeout(90000);
   const context = createE2EContext();
   let app = await launchTestElectron(context);
   try {
     let page = await firstTestWindow(app);
+    await page.route("https://tts.linka.su/tts", (route) =>
+      route.fulfill({ body: silence(), contentType: "audio/wav" })
+    );
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     const suggestion = (index: number) => page.locator(".predictions button").nth(index);
     // Playwright's dispatchEvent drops "detail", which the button reads.

@@ -1,3 +1,4 @@
+import type { Appearance } from "@/frontend/plugins/visualDefaults";
 import type { HiddenCards } from "@/frontend/utils/gridResize";
 import { ConfigFile, SetPage } from "@/common/interfaces/ConfigFile";
 import type { TelemetryConsent } from "@/frontend/utils/TelemetryConsent";
@@ -22,6 +23,7 @@ export interface LINKaStore {
   popupVersion: number;
   defaultSetsDownloaded: number;
   firstCalibrate: boolean;
+  appearance: Appearance;
   colors: {
     primary: string;
     accent: string;

@@ -5,12 +5,14 @@ import router from "./router";
 import { createPinia, setActivePinia } from "pinia";
 import { useLooksStore } from "./store";
 import { createVuetifyPlugin } from "./plugins/vuetify";
+import { bindAppearance } from "./plugins/appearance";
 import platformPlugin from "./plugins/platform";
 import { watchGazeGeometry } from "./utils/watchGazeGeometry";
 const pinia = createPinia();
 setActivePinia(pinia);
 const store = useLooksStore(pinia);
 store.initializeSettings();
+bindAppearance(store);
 const vuetify = createVuetifyPlugin(store);
 const watcherOptions = {
   getSettings: () => ({

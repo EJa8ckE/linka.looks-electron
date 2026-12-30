@@ -10,7 +10,7 @@ import {
   type PersistedKey
 } from "./settingsPersistence";
 import { storageService } from "@/frontend/services/card-storage-service";
-import { DEFAULT_COLORS } from "@/frontend/plugins/visualDefaults";
+import { MEADOW_COLORS, type Appearance } from "@/frontend/plugins/visualDefaults";
 import { ipcRenderer } from "electron";
 import { Telemetry } from "@/frontend/utils/Telemetry";
 import { serializeEditorConfig } from "@/frontend/utils/editorLogic";
@@ -36,7 +36,8 @@ export const useLooksStore = defineStore("looks", () => {
     pcHash: "unknow",
     telemetryConsent: "unknown",
     firstCalibrate: false,
-    colors: { ...DEFAULT_COLORS },
+    appearance: "meadow",
+    colors: { ...MEADOW_COLORS },
     voiceRu: "alena",
     voiceEn: "john",
     typingLayout: normalizeTypingLayout(undefined),
@@ -181,6 +182,13 @@ export const useLooksStore = defineStore("looks", () => {
   function updateColors(patch: Partial<LINKaStore["colors"]>): void {
     const before = settingsSnapshot(state);
     Object.assign(state.colors, patch);
+    persistChanges(before);
+  }
+
+  function applyColorScheme(appearance: Appearance, colors: LINKaStore["colors"]): void {
+    const before = settingsSnapshot(state);
+    state.appearance = appearance;
+    Object.assign(state.colors, colors);
     persistChanges(before);
   }
 
@@ -532,6 +540,7 @@ export const useLooksStore = defineStore("looks", () => {
     setUIDisabled,
     setGazeSuspension,
     updateColors,
+    applyColorScheme,
     updateLayoutSettings,
     setVoice,
     setTypingLayout,

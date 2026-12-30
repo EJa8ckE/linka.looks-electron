@@ -1026,8 +1026,9 @@ describe("Pinia persistence and renderer isolation", () => {
   beforeEach(() => {
     Object.values(storage).forEach((mock) => mock.mockReset());
   });
-  it("round-trips all 32 legacy settings without touching unknown keys or the typing draft", () => {
+  it("round-trips all 33 settings without touching unknown keys or the typing draft", () => {
     const snapshot = {
+      appearance: "neutral",
       pcHash: "legacy-activation",
       popupVersion: 7,
       defaultSetsDownloaded: 2,
@@ -1075,10 +1076,10 @@ describe("Pinia persistence and renderer isolation", () => {
     expect(instance.ui.gazeSuspensions).to.deep.equal({ tools: false, updater: false });
     instance.initializeSettings();
     const writes = vi.mocked(eStore.set).mock.calls;
-    expect(writes).to.have.length(31);
+    expect(writes).to.have.length(32);
     expect(writes.some(([key]) => key === "typingLayout")).to.equal(false);
     instance.setTypingLayout("C");
-    expect(writes).to.have.length(32);
+    expect(writes).to.have.length(33);
     expect(Object.fromEntries(writes)).to.deep.equal(snapshot);
     expect(
       Object.fromEntries(Object.keys(snapshot).map((key) => [key, eStore.get(key)]))
@@ -1093,7 +1094,7 @@ describe("Pinia persistence and renderer isolation", () => {
       ["button_multiply_scale", true]
     ]);
     instance.initializeSettings();
-    expect(vi.mocked(eStore.set).mock.calls).to.have.length(32);
+    expect(vi.mocked(eStore.set).mock.calls).to.have.length(33);
     expect(send.mock.calls).to.have.length(2);
   });
 
@@ -1104,7 +1105,7 @@ describe("Pinia persistence and renderer isolation", () => {
     instance.initializeSettings();
     expect(instance.pcHash).to.equal("unknow");
     expect(instance.voiceRu).to.equal("legacy");
-    expect(vi.mocked(eStore.get).mock.calls.map(([key]) => key)).to.have.length(33);
+    expect(vi.mocked(eStore.get).mock.calls.map(([key]) => key)).to.have.length(34);
     expect(Math.max(...vi.mocked(eStore.get).mock.invocationCallOrder)).to.be.lessThan(
       Math.min(...vi.mocked(eStore.set).mock.invocationCallOrder)
     );
@@ -1131,7 +1132,7 @@ describe("Pinia persistence and renderer isolation", () => {
     expect(vi.mocked(Telemetry.product).mock.calls).to.have.length(0);
     second.initializeSettings();
     expect(second.button.timeout).to.equal(2500);
-    expect(vi.mocked(eStore.set).mock.calls).to.have.length(31);
+    expect(vi.mocked(eStore.set).mock.calls).to.have.length(32);
     expect(send.mock.calls).to.have.length(2);
   });
 

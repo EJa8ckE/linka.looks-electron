@@ -68,10 +68,15 @@ describe("settings visual audit behavior", () => {
     const wrapper = mount(ColorsSettings, { global: { plugins: [pinia], stubs } });
     expect(store.colors.primary).toBe("#112233");
     expect(store.button.borders).toBe(0);
-    await wrapper.findAll("button")[1].trigger("click");
+    await wrapper.findAll("button")[2].trigger("click");
+    expect(store.appearance).toBe("neutral");
     expect(store.colors.secondary).toBe("#000000");
     expect(store.button.borders).toBe(1);
     await wrapper.findAll("button")[0].trigger("click");
+    expect(store.appearance).toBe("meadow");
+    expect(store.colors).toEqual({ primary: "#24633B", accent: "#E0EBCC", secondary: "#3E7443" });
+    await wrapper.findAll("button")[1].trigger("click");
+    expect(store.appearance).toBe("neutral");
     expect(store.colors).toEqual({
       primary: "#197377",
       accent: "#E2EEEA",

@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
+import type { Appearance } from "../../src/frontend/plugins/visualDefaults";
 import type { BubbleResult } from "../../src/common/bubble/contract";
 import { connectBubbleControl } from "../../src/electron/bubble/controlChannel";
 import { assertElectronDesktopAllowed } from "../../scripts/ci/electron-test-permission.cjs";
@@ -45,7 +46,10 @@ export interface TestSetConfig {
   }>;
 }
 
-export function createE2EContext(explicitTelemetryChoice = true): E2EContext {
+export function createE2EContext(
+  explicitTelemetryChoice = true,
+  appearance: Appearance = "neutral"
+): E2EContext {
   const root = mkdtempSync(
     join(
       process.platform === "win32" && process.env.APPDATA ? process.env.APPDATA : tmpdir(),
@@ -60,6 +64,7 @@ export function createE2EContext(explicitTelemetryChoice = true): E2EContext {
   writeFileSync(
     join(userDataDir, "config.json"),
     JSON.stringify({
+      appearance,
       pcHash: "test",
       telemetryConsent: "disabled",
       first_calibrate: true,

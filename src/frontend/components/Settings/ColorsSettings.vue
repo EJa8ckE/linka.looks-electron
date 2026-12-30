@@ -25,7 +25,10 @@
       <v-card-title> Готовые цветовые схемы </v-card-title>
       <v-card-text>
         <p class="mb-3">Заменяют текущие цвета только после нажатия.</p>
-        <v-btn block variant="tonal" min-height="48" @click="makeDefault">Спокойная</v-btn>
+        <v-btn block variant="tonal" min-height="48" @click="makeMeadow">Солнечный луг</v-btn>
+        <v-btn block variant="outlined" min-height="48" class="mt-2" @click="makeCalm"
+          >Спокойная</v-btn
+        >
         <v-btn block variant="outlined" min-height="48" class="mt-2" @click="makeBG"
           >Чёрно-белая</v-btn
         >
@@ -38,7 +41,7 @@
 import { computed } from "vue";
 import { useLooksStore } from "@/frontend/store";
 import EyeButton from "../EyeButton.vue";
-import { DEFAULT_COLORS } from "@/frontend/plugins/visualDefaults";
+import { CALM_COLORS, MEADOW_COLORS, MONO_COLORS } from "@/frontend/plugins/visualDefaults";
 
 const store = useLooksStore();
 
@@ -78,17 +81,18 @@ const colorSecondary = computed({
   }
 });
 
-function makeDefault() {
-  colorPrimary.value = DEFAULT_COLORS.primary;
-  colorAccent.value = DEFAULT_COLORS.accent;
-  colorSecondary.value = DEFAULT_COLORS.secondary;
+function makeMeadow() {
+  store.applyColorScheme("meadow", MEADOW_COLORS);
+  borders.value = 1;
+}
+
+function makeCalm() {
+  store.applyColorScheme("neutral", CALM_COLORS);
   borders.value = 1;
 }
 
 function makeBG() {
-  colorPrimary.value = "#DDDDDD";
-  colorAccent.value = "#FFFFFF";
-  colorSecondary.value = "#000000";
+  store.applyColorScheme("neutral", MONO_COLORS);
   borders.value = Math.max(1, borders.value);
 }
 </script>

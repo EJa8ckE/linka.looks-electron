@@ -1,9 +1,14 @@
 import { eStore } from "@/frontend/store/eStore";
 import { normalizeTypingLayout } from "@/common/typingLayout";
+import { CALM_COLORS, MEADOW_COLORS, type Appearance } from "@/frontend/plugins/visualDefaults";
 import type { LINKaStore } from "./LINKaStore";
+
+const sameColor = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function settingsSnapshot(state: LINKaStore) {
   return {
+    // Written before the colors: an interrupted first start must not look like a custom palette.
+    appearance: state.appearance,
     pcHash: state.pcHash,
     popupVersion: state.popupVersion,
     defaultSetsDownloaded: state.defaultSetsDownloaded,
@@ -72,11 +77,7 @@ export function hydrateSettings(state: LINKaStore): void {
   state.voiceEn = stringValue("voiceEn");
   state.firstCalibrate = booleanValue("first_calibrate");
   state.typingLayout = normalizeTypingLayout(snapshot.typingLayout);
-  Object.assign(state.colors, {
-    primary: stringValue("colors_primary"),
-    accent: stringValue("colors_accent"),
-    secondary: stringValue("colors_secondary")
-  });
+  hydrateAppearance(state, snapshot);
   Object.assign(state.layoutSettings, {
     fontSize: numberValue("layoutSettings_fontSize"),
     fontBold: booleanValue("layoutSettings_fontBold"),
@@ -108,4 +109,36 @@ export function hydrateSettings(state: LINKaStore): void {
     right: mapping("keyMapping_right"),
     enter: mapping("keyMapping_enter")
   });
+}
+
+/**
+ * Earlier versions saved the calm defaults on every first start, so equal colors mean "never
+ * changed" and move to the meadow. Any other saved color keeps the previous look.
+ */
+function hydrateAppearance(state: LINKaStore, snapshot: Record<string, unknown>): void {
+  const roles = ["primary", "accent", "secondary"] as const;
+  const saved = (role: (typeof roles)[number]): string | undefined => {
+    const value = snapshot[`colors_${role}`];
+    return eStore.has(`colors_${role}`) && typeof value === "string" ? value : undefined;
+  };
+  const isDefault = (role: (typeof roles)[number]) => {
+    const color = saved(role);
+    return !color || sameColor(color, CALM_COLORS[role]) || sameColor(color, MEADOW_COLORS[role]);
+  };
+  const appearance: Appearance =
+    eStore.has("appearance") &&
+    (snapshot.appearance === "meadow" || snapshot.appearance === "neutral")
+      ? snapshot.appearance
+      : roles.every(isDefault)
+        ? "meadow"
+        : "neutral";
+  state.appearance = appearance;
+  for (const role of roles) {
+    state.colors[role] =
+      appearance === "neutral"
+        ? (saved(role) ?? CALM_COLORS[role])
+        : isDefault(role)
+          ? MEADOW_COLORS[role]
+          : saved(role)!;
+  }
 }

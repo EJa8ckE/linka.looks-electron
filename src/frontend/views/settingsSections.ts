@@ -2,6 +2,7 @@ export const SETTINGS_SECTIONS = [
   { id: "gaze", title: "Взгляд", icon: "mdi-eye-outline" },
   { id: "input", title: "Клавиатура, мышь, джойстик", icon: "mdi-keyboard-outline" },
   { id: "viewing", title: "Просмотр наборов", icon: "mdi-view-grid-outline" },
+  { id: "words", title: "Личные слова", icon: "mdi-book-account-outline" },
   { id: "appearance", title: "Внешний вид", icon: "mdi-palette-outline" },
   { id: "voice", title: "Голос", icon: "mdi-volume-high" },
   { id: "privacy", title: "Конфиденциальность", icon: "mdi-lock-outline" }

@@ -6,6 +6,8 @@ export interface TypingInput {
 
 export interface TypingEdit {
   word: string;
+  /** The user's own word rather than one from the model. */
+  personal?: boolean;
   draft: { text: string; caret: number };
 }
 

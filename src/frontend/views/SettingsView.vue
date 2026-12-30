@@ -30,6 +30,7 @@ import { useRoute, useRouter } from "vue-router";
 import GazeSettings from "@/frontend/components/Settings/GazeSettings.vue";
 import InputSettings from "@/frontend/components/Settings/InputSettings.vue";
 import ViewingSettings from "@/frontend/components/Settings/ViewingSettings.vue";
+import PersonalWordsSettings from "@/frontend/components/Settings/PersonalWordsSettings.vue";
 import ColorSettings from "@/frontend/components/Settings/ColorsSettings.vue";
 import VoiceSettings from "@/frontend/components/Settings/VoiceSettings.vue";
 import PrivacySettings from "@/frontend/components/Settings/PrivacySettings.vue";
@@ -43,6 +44,7 @@ const panels: Record<SectionId, Component> = {
   gaze: GazeSettings,
   input: InputSettings,
   viewing: ViewingSettings,
+  words: PersonalWordsSettings,
   appearance: ColorSettings,
   voice: VoiceSettings,
   privacy: PrivacySettings

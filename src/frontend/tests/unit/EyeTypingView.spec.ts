@@ -6,6 +6,7 @@ import { createRouter, createMemoryHistory } from "vue-router";
 import EyeTypingView from "@/frontend/views/EyeTypingView.vue";
 import { eStore } from "@/frontend/store/eStore";
 import { loadTypingDraft, saveTypingDraft } from "@/frontend/services/typingDraft";
+import { loadPersonalWords } from "@/frontend/services/personalWords";
 import type { TypingPredictor } from "@/frontend/services/typingPredictor";
 import type { TypingEdit } from "@/common/typing";
 import { resolve } from "node:path";
@@ -498,9 +499,9 @@ describe("eye typing UI", () => {
     await click(wrapper, "Приостановить управление");
     await click(wrapper, "Возобновить управление");
     expect(loadTypingDraft()).toEqual({ text: "приавет", caret: 4 });
-    expect(vi.mocked(eStore.get).mock.calls.every(([key]) => key === "eyeTypingDraftV1")).toBe(
-      true
-    );
+    // The personal words are only read: nothing was spoken, so nothing is remembered.
+    const local = ["eyeTypingDraftV1", "personalWordsV1"];
+    expect(vi.mocked(eStore.get).mock.calls.every(([key]) => local.includes(key))).toBe(true);
     expect(vi.mocked(eStore.set).mock.calls.every(([key]) => key === "eyeTypingDraftV1")).toBe(
       true
     );
@@ -536,5 +537,63 @@ describe("eye typing UI", () => {
     expect(store.button.enabled).toBe(false);
     wrapper.unmount();
     expect(store.button.enabled).toBe(true);
+  });
+});
+
+describe("personal words on the keyboard", () => {
+  const words = (enabled = true) => ({
+    enabled,
+    words: ["Мурзик", "массаж", "мост"].map((word, index) => ({
+      word,
+      manual: true,
+      count: 9 - index,
+      last: 20000
+    }))
+  });
+  const shown = (wrapper: VueWrapper) =>
+    wrapper.findAll(".predictions button").map((button) => button.attributes("aria-label"));
+  afterEach(() => {
+    eStore.set("personalWordsV1", undefined);
+    tts.playText.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("puts two of them first, without repeats, and types the chosen one", async () => {
+    eStore.set("personalWordsV1", words());
+    saveTypingDraft({ text: "позови м", caret: 8 });
+    const suggest = async () => ["меня", "массаж", "мне", "маму", "мы"].map(suggestion);
+    const { wrapper } = await setup({ suggest });
+    expect(shown(wrapper)).toEqual(["Мурзик", "массаж", "меня", "мне", "маму"]);
+    expect(wrapper.findAll(".prediction-personal")).toHaveLength(2);
+    await click(wrapper, "Мурзик");
+    expect(loadTypingDraft()).toEqual({ text: "позови Мурзик ", caret: 14 });
+  });
+
+  it("offers them when the model fails, but not in the middle of a word", async () => {
+    eStore.set("personalWordsV1", words());
+    const suggest = async () => Promise.reject(new Error("model"));
+    saveTypingDraft({ text: "м", caret: 1 });
+    expect(shown((await setup({ suggest })).wrapper).slice(0, 2)).toEqual(["Мурзик", "массаж"]);
+    saveTypingDraft({ text: "мама", caret: 1 });
+    expect(shown((await setup({ suggest })).wrapper)).not.toContain("Мурзик");
+  });
+
+  it("counts words after a finished speech only", async () => {
+    eStore.set("personalWordsV1", { enabled: true, words: [] });
+    saveTypingDraft({ text: "планшет", caret: 7 });
+    const { wrapper } = await setup({ suggest: async () => [] });
+    tts.playText.mockRejectedValueOnce(new Error("network"));
+    await click(wrapper, "Озвучить всё");
+    await flushPromises();
+    expect(loadPersonalWords().words).toEqual([]);
+    let finish = () => {};
+    tts.playText.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+    await click(wrapper, "Озвучить всё");
+    await click(wrapper, "Стоп");
+    finish();
+    await flushPromises();
+    expect(loadPersonalWords().words).toEqual([]);
+    await click(wrapper, "Озвучить всё");
+    await flushPromises();
+    expect(loadPersonalWords().words).toMatchObject([{ word: "планшет", count: 1 }]);
   });
 });

@@ -41,7 +41,10 @@
         v-for="index in SUGGESTION_SLOTS"
         :key="index"
         :disabled="!suggestions[index - 1]"
-        :class="{ 'prediction-empty': !suggestions[index - 1] }"
+        :class="{
+          'prediction-empty': !suggestions[index - 1],
+          'prediction-personal': suggestions[index - 1]?.personal
+        }"
         :aria-label="suggestions[index - 1]?.word ?? predictionStatus"
         @click="acceptSuggestion(suggestions[index - 1])"
         ><template v-if="suggestions[index - 1]">{{ suggestions[index - 1]?.word }}</template
@@ -171,6 +174,12 @@ import {
   releaseTypingPredictor,
   type TypingPredictor
 } from "@/frontend/services/typingPredictor";
+import {
+  learnSpoken,
+  loadPersonalWords,
+  matchPersonalWords,
+  type PersonalWord
+} from "@/frontend/services/personalWords";
 import { TTS } from "@/frontend/utils/TTS";
 import type { TypingEdit } from "@/common/typing";
 
@@ -189,6 +198,16 @@ try {
 } catch {
   error.value = "Не удалось загрузить черновик. Хранилище не изменено.";
 }
+let personalWords: readonly PersonalWord[] = [];
+function readPersonalWords() {
+  try {
+    personalWords = loadPersonalWords().words;
+  } catch (error) {
+    // The words only shorten typing; without them the keyboard works as before.
+    console.error("Personal words are unavailable", error);
+  }
+}
+readPersonalWords();
 const speaking = ref(false);
 let speechStopped = false;
 const suggestions = ref<readonly TypingEdit[]>([]);
@@ -225,25 +244,42 @@ watch(
     });
     suggestions.value = [];
     if (!draftLoaded.value || model.language !== "ru" || !model.wordRange.prefix) return;
+    const personal = personalEdits();
+    suggestions.value = personal;
     try {
       const words = await (props.predictor ?? typingPredictor).suggest(
         { text: model.draft.text, caret: beforeCaret.value.length, language: model.language },
         controller.signal
       );
       if (active)
-        suggestions.value = words
-          .filter(
+        suggestions.value = [
+          ...personal,
+          ...words.filter(
             (edit, index) =>
               /^[а-яё]+$/iu.test(edit.word) &&
-              words.findIndex((other) => other.word === edit.word) === index
+              words.findIndex((other) => other.word === edit.word) === index &&
+              !personal.some(({ word }) => word.toLowerCase() === edit.word.toLowerCase())
           )
-          .slice(0, SUGGESTION_SLOTS);
+        ].slice(0, SUGGESTION_SLOTS);
     } catch {
       // Manual typing remains available when the predictor fails.
     }
   },
   { immediate: true, flush: "sync" }
 );
+
+function personalEdits(): TypingEdit[] {
+  const { start, end, prefix } = model.wordRange;
+  if (end !== model.draft.caret) return [];
+  const before = model.characters.slice(0, start).join("");
+  const after = model.characters.slice(end).join("");
+  return matchPersonalWords(personalWords, prefix).map((word) => {
+    // As with the model's words: a space is added only at the end of the text.
+    const typed = before + word + (after ? "" : " ");
+    const caret = Array.from(typed).length + (after.startsWith(" ") ? 1 : 0);
+    return { word, personal: true, draft: { text: typed + after, caret } };
+  });
+}
 
 function leave() {
   if (props.exit) props.exit();
@@ -285,12 +321,23 @@ async function speak() {
   if (speaking.value || !model.draft.text) return;
   speaking.value = true;
   speechStopped = false;
+  const text = model.draft.text;
   try {
-    await TTS.instance.playText(model.draft.text);
+    await TTS.instance.playText(text);
+    if (!speechStopped) rememberWords(text);
   } catch {
     if (!speechStopped) error.value = "Не удалось озвучить текст. Текст не изменён.";
   } finally {
     speaking.value = false;
+  }
+}
+
+function rememberWords(text: string) {
+  try {
+    learnSpoken(text);
+    readPersonalWords();
+  } catch (error) {
+    console.error("Personal words were not saved", error);
   }
 }
 
@@ -302,7 +349,7 @@ function stop() {
 onBeforeUnmount(() => {
   // Other screens cannot resume control, so a pause must not outlive this one.
   store.updateButton({ enabled: true });
-  if (speaking.value) TTS.instance.stop();
+  if (speaking.value) stop();
   if (!props.predictor)
     void releaseTypingPredictor().catch((error) => console.error("Typing cleanup failed", error));
 });
@@ -507,6 +554,13 @@ onBeforeUnmount(() => {
   font-weight: 600;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.predictions :deep(.prediction-personal) {
+  /* A frame would look like the button under the gaze, so the mark is a strip at the bottom. */
+  background-image: linear-gradient(rgb(var(--v-theme-primary)), rgb(var(--v-theme-primary)));
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 8px;
 }
 .predictions :deep(.prediction-empty) {
   background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 5%, rgb(var(--v-theme-surface)));

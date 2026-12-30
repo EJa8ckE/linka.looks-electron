@@ -288,7 +288,7 @@ for (const layout of ["A", "B", "C", "invalid-old-layout"]) {
                 Math.min(...buttons.map((b) => b.getBoundingClientRect().height))
               )
           ).toBeGreaterThanOrEqual(
-            (keyboard.height - Math.max(96, Math.min(180, keyboard.height / 6)) - 40) / 4 - 0.1
+            (keyboard.height - Math.max(96, Math.min(180, keyboard.height / 6)) - 46) / 5 - 0.1
           );
           const space = await page
             .getByRole("button", { name: "Пробел", exact: true })

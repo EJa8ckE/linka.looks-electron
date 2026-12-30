@@ -204,7 +204,7 @@ test("main-window keyboard uses the real sidecar, denies foreign senders and per
     await expect(page.getByRole("textbox")).toHaveText(original.text);
     await page.getByRole("button", { name: "Буквы", exact: true }).click();
     await page.getByRole("button", { name: "RU → EN", exact: true }).click();
-    await expect(suggestions).toHaveCount(3);
+    await expect(suggestions).toHaveCount(5);
     await expect(suggestions.first()).toBeDisabled();
     await expect(page.locator('[aria-label="Клавиши"] button')).toHaveCount(26);
     await expect(page.getByRole("button", { name: "z", exact: true })).toBeVisible();

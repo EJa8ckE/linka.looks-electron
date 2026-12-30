@@ -351,6 +351,24 @@ describe("eye typing UI", () => {
     expect(loadTypingDraft()).toEqual({ text: "при", caret: 3 });
   });
 
+  it("offers up to five distinct words and keeps empty slots in place", async () => {
+    saveTypingDraft({ text: "по", caret: 2 });
+    const words = ["почему", "после", "почему", "пожалуйста", "пока", "под", "пойдём"];
+    const { wrapper } = await setup({ suggest: async () => words.map(suggestion) });
+    const slots = () =>
+      wrapper
+        .get('[aria-label="Подсказки слов"]')
+        .findAll("button")
+        .map((slot) => [slot.text(), slot.attributes("disabled") === undefined]);
+    expect(slots()).toEqual(
+      ["почему", "после", "пожалуйста", "пока", "под"].map((word) => [word, true])
+    );
+    await click(wrapper, "под");
+    expect(loadTypingDraft()).toEqual({ text: "под ", caret: 4 });
+    expect(slots()).toHaveLength(5);
+    expect(slots().every(([, enabled]) => !enabled)).toBe(true);
+  });
+
   it("supports manual EN without querying the RU predictor", async () => {
     const suggest = vi.fn(async () => [suggestion("привет")]);
     const { wrapper } = await setup({ suggest });
@@ -359,7 +377,7 @@ describe("eye typing UI", () => {
     await click(wrapper, "i");
     expect(loadTypingDraft()).toEqual({ text: "hi", caret: 2 });
     expect(suggest).not.toHaveBeenCalled();
-    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(3);
+    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(5);
     expect(wrapper.get('[aria-label="Подсказки слов"]').text()).toContain("Нет подсказок");
     expect(wrapper.get('[aria-label="Подсказки слов"]').text()).not.toContain("EN");
   });
@@ -373,7 +391,7 @@ describe("eye typing UI", () => {
         .findAll("button")
         .map((key) => key.text());
     expect(keys().join("")).toBe("ёйцукенгшщзхъфывапролджэячсмитьбю");
-    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(3);
+    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(5);
     await click(wrapper, "я");
     expect(keys()).toHaveLength(33);
     await click(wrapper, "RU → EN");

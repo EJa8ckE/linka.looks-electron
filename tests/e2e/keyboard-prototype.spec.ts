@@ -258,7 +258,7 @@ for (const variant of ["C"]) {
       await expect(keys).toHaveCount(33);
       expect((await keys.allTextContents()).join("")).toBe("ёйцукенгшщзхъфывапролджэячсмитьбю");
       const predictions = page.locator('[aria-label="Подсказки слов"] button');
-      await expect(predictions).toHaveCount(3);
+      await expect(predictions).toHaveCount(5);
       const before = await keys.evaluateAll((buttons) =>
         buttons.map((b) => {
           const r = b.getBoundingClientRect();
@@ -345,8 +345,8 @@ for (const variant of ["C"]) {
         const systemHeights = await page
           .locator(".commands button, .modes button, .editing button")
           .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height));
-        // Four target rows share the space left by the enlarged draft, padding and gaps.
-        const minimum = (height - Math.min(180, Math.max(96, height / 6)) - 40) / 4;
+        // Five target rows share the space left by the enlarged draft, padding and gaps.
+        const minimum = (height - Math.min(180, Math.max(96, height / 6)) - 46) / 5;
         expect(Math.min(...systemHeights)).toBeGreaterThanOrEqual(minimum - 0.1);
         const letterBounds = await keys.evaluateAll((buttons) =>
           buttons.map((b) => {
@@ -506,14 +506,22 @@ test("longest predictor words wrap without moving or clipping targets", async ({
   await page.goto("/typing-prototype.html");
   await page.evaluate(() => {
     window.typingBridge.predict = async () =>
-      ["достопримечательностями", "электроэнцефалографический", "высококвалифицированный"].map(
-        (word) => ({ word, draft: { text: word + " ", caret: Array.from(word).length + 1 } })
-      );
+      [
+        "достопримечательностями",
+        "электроэнцефалографический",
+        "высококвалифицированный",
+        "продемонстрировавшими",
+        "предусмотрительностью"
+      ].map((word) => ({
+        word,
+        draft: { text: word + " ", caret: Array.from(word).length + 1 }
+      }));
   });
   await page.getByRole("button", { name: "п", exact: true }).click();
   await expect(page.locator(".predictions button").first()).toContainText(
     "достопримечательностями"
   );
+  await expect(page.locator(".predictions button:enabled")).toHaveCount(5);
   await checkContentBounds(page);
   await page.screenshot({ path: test.info().outputPath("longest-predictions.png") });
 });

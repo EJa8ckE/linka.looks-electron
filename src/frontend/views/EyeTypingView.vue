@@ -46,15 +46,13 @@
 
     <div class="predictions" aria-label="Подсказки слов">
       <eye-button
-        v-for="index in 3"
+        v-for="index in SUGGESTION_SLOTS"
         :key="index"
         :disabled="!suggestions[index - 1]"
         :class="{ 'prediction-empty': !suggestions[index - 1] }"
         :aria-label="suggestions[index - 1]?.word ?? predictionStatus"
         @click="acceptSuggestion(suggestions[index - 1])"
-        ><template v-if="suggestions[index - 1]"
-          ><small class="slot-caption">Подсказка {{ index }}</small
-          >{{ suggestions[index - 1]?.word }}</template
+        ><template v-if="suggestions[index - 1]">{{ suggestions[index - 1]?.word }}</template
         ><template v-else
           ><span aria-hidden="true">—</span
           ><small>{{ index === 1 ? "Нет подсказок" : "Пусто" }}</small></template
@@ -195,6 +193,8 @@ import {
 import { TTS } from "@/frontend/utils/TTS";
 import type { TypingEdit } from "@/common/typing";
 
+const SUGGESTION_SLOTS = 5;
+
 const props = defineProps<{ predictor?: TypingPredictor; exit?: () => void }>();
 const router = useRouter();
 const store = useLooksStore();
@@ -256,7 +256,7 @@ watch(
               /^[а-яё]+$/iu.test(edit.word) &&
               words.findIndex((other) => other.word === edit.word) === index
           )
-          .slice(0, 3);
+          .slice(0, SUGGESTION_SLOTS);
     } catch {
       // Manual typing remains available when the predictor fails.
     }
@@ -315,14 +315,15 @@ onBeforeUnmount(() => {
 .typing {
   --output-row: 1;
   --error-row: 2;
-  --key-row: 2;
-  --edit-row: 5;
+  --suggestion-row: 2;
+  --key-row: 3;
+  --edit-row: 6;
   --output-height: clamp(96px, calc(var(--typing-height, 100dvh) / 6), 180px);
   box-sizing: border-box;
   height: 100%;
   display: grid;
   grid-template-columns: repeat(18, minmax(0, 1fr));
-  grid-template-rows: var(--output-height) repeat(4, minmax(0, 1fr));
+  grid-template-rows: var(--output-height) repeat(5, minmax(0, 1fr));
   gap: 6px 10px;
   padding: 8px;
   color: rgb(var(--v-theme-on-surface));
@@ -330,22 +331,25 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .has-error {
-  --key-row: 3;
-  --edit-row: 6;
-  grid-template-rows: var(--output-height) 36px repeat(4, minmax(0, 1fr));
+  --suggestion-row: 3;
+  --key-row: 4;
+  --edit-row: 7;
+  grid-template-rows: var(--output-height) 36px repeat(5, minmax(0, 1fr));
 }
 .output-bottom {
-  --key-row: 1;
-  --edit-row: 4;
-  --output-row: 5;
-  grid-template-rows: repeat(4, minmax(0, 1fr)) var(--output-height);
-}
-.output-bottom.has-error {
+  --suggestion-row: 1;
   --key-row: 2;
   --edit-row: 5;
   --output-row: 6;
+  grid-template-rows: repeat(5, minmax(0, 1fr)) var(--output-height);
+}
+.output-bottom.has-error {
+  --suggestion-row: 2;
+  --key-row: 3;
+  --edit-row: 6;
+  --output-row: 7;
   --error-row: 1;
-  grid-template-rows: 36px repeat(4, minmax(0, 1fr)) var(--output-height);
+  grid-template-rows: 36px repeat(5, minmax(0, 1fr)) var(--output-height);
 }
 .output-position {
   grid-column: 16 / 19;
@@ -391,14 +395,14 @@ onBeforeUnmount(() => {
   column-gap: 10px;
 }
 .predictions {
-  grid-column: 1 / 3;
-  grid-row: var(--key-row) / span 3;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  grid-row: var(--suggestion-row);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 10px;
 }
 .keys,
 .navigation {
-  grid-column: 3 / 16;
+  grid-column: 1 / 16;
   grid-row: var(--key-row) / span 3;
 }
 .error {
@@ -494,15 +498,10 @@ onBeforeUnmount(() => {
 }
 .predictions :deep(.eyebtn) {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, rgb(var(--v-theme-surface)));
-  font-size: clamp(16px, 1.6vw, 22px);
+  font-size: clamp(20px, 2.4vw, 42px);
+  font-weight: 600;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.predictions :deep(.slot-caption) {
-  position: absolute;
-  top: 12px;
-  left: 8px;
-  font-size: clamp(12px, 1vw, 14px);
 }
 .predictions :deep(.prediction-empty) {
   background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 5%, rgb(var(--v-theme-surface)));

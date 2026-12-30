@@ -151,9 +151,10 @@ export async function evaluateCandidateOutput(input, result) {
   assert(Array.isArray(result.text) && result.text.length <= 5, "core limit is 5");
   if (result.text.length) applySuggestion(input, result, 0);
   else applySuggestion(input, { ...result, text: [""] }, 0);
-  const session = new TypingSession({ predict: async () => result });
+  // The evaluation contract scores three visible words, so reports stay comparable.
+  const session = new TypingSession({ predict: async () => result }, 3);
   const edits = await session.predict(1, input);
-  assert(edits.length <= 3, "app limit is 3");
+  assert(edits.length <= 3, "evaluation limit is 3");
   for (const edit of edits) {
     const before = { text: input.text, caret: Array.from(input.text.slice(0, input.caret)).length };
     const keyboard = new EyeTyping();

@@ -34,7 +34,12 @@ export async function startBubbleAgent(calibrationDirectory?: string) {
   let retry: NodeJS.Timeout | undefined;
   let retryCount = 0;
   let generation = 0;
-  const resources: { tray?: Tray; timer?: NodeJS.Timeout; closeControl?: () => Promise<void> } = {};
+  const resources: {
+    tray?: Tray;
+    unwatch?: () => void;
+    timer?: NodeJS.Timeout;
+    closeControl?: () => Promise<void>;
+  } = {};
 
   const overlay = await createBubbleOverlay(
     async () => presentation.frame(preferences, performance.now()),
@@ -72,6 +77,8 @@ export async function startBubbleAgent(calibrationDirectory?: string) {
       await transition;
       if (tracker) await tracker.stop();
       await resources.closeControl?.();
+      // A late event may still change the state: the menu of a removed tray must not follow it.
+      resources.unwatch?.();
       resources.tray?.destroy();
       if (!overlay.isDestroyed()) overlay.destroy();
       allowQuit = true;
@@ -191,7 +198,7 @@ export async function startBubbleAgent(calibrationDirectory?: string) {
   resources.tray = activeTray;
   activeTray.setToolTip("LINKa Bubble — точка взгляда");
   activeTray.on("double-click", openBubbleSettings);
-  controller.watch((state) => {
+  resources.unwatch = controller.watch((state) => {
     const labels = {
       "not-requested": "Пузырёк скрыт",
       connecting: "Подключаемся",

@@ -41,9 +41,15 @@ vi.mock("electron", async () => {
     Tray: class {
       setToolTip = vi.fn();
       on = vi.fn();
-      setContextMenu = vi.fn();
+      destroyed = false;
+      // Electron throws from every method of a destroyed tray.
+      setContextMenu = vi.fn(() => {
+        if (this.destroyed) throw new Error("Tray is destroyed");
+      });
       displayBalloon = vi.fn();
-      destroy = vi.fn();
+      destroy = vi.fn(() => {
+        this.destroyed = true;
+      });
     }
   };
 });
@@ -189,5 +195,13 @@ describe("Bubble agent shutdown", () => {
     expect(() => overlay.webContents.emit("render-process-gone")).not.toThrow();
     expect(mocks.controller!.snapshot().errorCode).toBe("OVERLAY_FAILED");
     expect(mocks.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays quiet when the renderer is reported gone after the tray was removed", async () => {
+    await startBubbleAgent();
+    mocks.app.emit("before-quit", { preventDefault: vi.fn() });
+    await vi.waitFor(() => expect(mocks.app.quit).toHaveBeenCalled());
+    mocks.overlay!.isDestroyed = () => true;
+    expect(() => mocks.overlay!.webContents.emit("render-process-gone")).not.toThrow();
   });
 });

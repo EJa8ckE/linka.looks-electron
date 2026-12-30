@@ -34,6 +34,13 @@
       <span>{{ beforeCaret }}</span
       ><span ref="caret" class="caret" aria-label="Курсор"></span><span>{{ afterCaret }}</span>
     </div>
+    <eye-button
+      class="clear"
+      aria-label="Очистить всё"
+      :disabled="!model.draft.text"
+      @click="clearDraft"
+      ><typing-icon name="clear" /><small>Очистить</small></eye-button
+    >
     <p v-if="error" role="alert" class="status error">{{ error }}</p>
 
     <div class="predictions" aria-label="Подсказки слов">
@@ -80,7 +87,7 @@
       >
     </nav>
 
-    <div v-if="model.screen === 'more'" class="navigation" aria-label="Курсор, язык и очистка">
+    <div v-if="model.screen === 'more'" class="navigation" aria-label="Курсор и язык">
       <eye-button aria-label="В начало" @click="model.move(0)"
         ><typing-icon name="start" /><small>В начало</small></eye-button
       >
@@ -91,6 +98,7 @@
         ><typing-icon name="left" /><small>Символ влево</small></eye-button
       >
       <eye-button
+        class="language"
         :aria-label="model.language === 'ru' ? 'RU → EN' : 'EN → RU'"
         @click="changeLanguage"
         ><span aria-hidden="true">{{ model.language === "ru" ? "RU → EN" : "EN → RU" }}</span
@@ -104,9 +112,6 @@
       >
       <eye-button aria-label="Символ вправо" @click="model.move(model.draft.caret + 1)"
         ><typing-icon name="right" /><small>Символ вправо</small></eye-button
-      >
-      <eye-button aria-label="Очистить всё" :disabled="!model.draft.text" @click="clearDraft"
-        ><typing-icon name="clear" /><small>Очистить всё</small></eye-button
       >
     </div>
     <template v-else>
@@ -313,7 +318,8 @@ function changeLanguage() {
 
 function clearDraft() {
   model.clear();
-  model.show("letters");
+  // An empty draft has nothing to move the caret over.
+  if (model.screen === "more") model.show("letters");
 }
 
 function scrollToCaret() {
@@ -367,6 +373,7 @@ onBeforeUnmount(() => {
   --suggestion-row: 2;
   --key-row: 3;
   --edit-row: 6;
+  --clear-width: calc((100% - 80px) / 8);
   --output-height: clamp(96px, calc(var(--typing-height, 100dvh) / 6), 180px);
   box-sizing: border-box;
   height: 100%;
@@ -476,6 +483,11 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
+/* Seven actions in eight cells: the language key takes the whole last column. */
+.navigation :deep(.language) {
+  grid-column: 4;
+  grid-row: 1 / -1;
+}
 .typing :deep(.eyebtn) {
   display: flex;
   flex-direction: column;
@@ -584,9 +596,19 @@ onBeforeUnmount(() => {
 .typing :deep([aria-pressed="true"]) {
   box-shadow: inset 0 0 0 3px rgb(var(--v-theme-primary));
 }
+/* As wide as the keys of the bottom row and away from the other erasing keys. */
+.typing :deep(.clear) {
+  grid-column: 1 / -1;
+  grid-row: var(--output-row);
+  justify-self: end;
+  width: var(--clear-width);
+  background: color-mix(in srgb, rgb(var(--v-theme-error)) 10%, rgb(var(--v-theme-surface)));
+}
 .draft {
   grid-column: 1 / -1;
   grid-row: var(--output-row);
+  box-sizing: border-box;
+  width: calc(100% - var(--clear-width) - 10px);
   min-height: 0;
   position: relative;
   overflow: auto;

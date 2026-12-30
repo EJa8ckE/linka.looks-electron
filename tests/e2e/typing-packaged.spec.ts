@@ -172,7 +172,7 @@ test("main-window keyboard uses the real sidecar, denies foreign senders and per
     await suggestions.first().click();
     await expect(page.getByRole("textbox")).toHaveText(`😀я ${word} суффикс😀`);
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
-    await pickMore(page, "Очистить всё");
+    await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText("");
     await expect(suggestions.first()).toBeDisabled();
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
@@ -233,7 +233,7 @@ test("main-window keyboard uses the real sidecar, denies foreign senders and per
       text: "😀я хо*№h суффикс😀",
       caret: 8
     });
-    await pickMore(page, "Очистить всё");
+    await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
     const ru = "йцукенгшщзхъфывапролджэячсмитьбюё";
     for (const name of ru) await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText(ru);

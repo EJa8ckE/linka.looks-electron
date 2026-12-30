@@ -354,7 +354,7 @@ describe("eye typing UI", () => {
     expect(loadTypingDraft()).toEqual({ text: "привет ", caret: 7 });
     await click(wrapper, "Отменить");
     expect(loadTypingDraft()).toEqual({ text: "при", caret: 3 });
-    await pickMore(wrapper, "Очистить всё");
+    await click(wrapper, "Очистить всё");
     expect(loadTypingDraft()).toEqual({ text: "", caret: 0 });
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
     await click(wrapper, "Отменить");
@@ -416,7 +416,7 @@ describe("eye typing UI", () => {
     await pickMore(wrapper, "RU → EN");
     await click(wrapper, "a");
     expect(loadTypingDraft().text).toBe("ляa");
-    await pickMore(wrapper, "Очистить всё");
+    await click(wrapper, "Очистить всё");
     await click(wrapper, "b");
     expect(loadTypingDraft().text).toBe("b");
   });

@@ -75,7 +75,7 @@ test("eye typing: full layout, sticky screens, undo, navigation and restart pers
     await page.getByRole("button", { name: "?", exact: true }).click();
     await expect(page.getByRole("button", { name: "Буквы", exact: true })).toBeVisible();
     await expect(draft()).toHaveText("а12!?");
-    await pickMore(page, "Очистить всё");
+    await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
     await expect(draft()).toHaveText("");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Отменить", exact: true }).click();

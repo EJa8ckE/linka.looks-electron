@@ -41,7 +41,7 @@ for (const [width, height] of [
         };
       });
       await page.goto("/typing-prototype.html");
-      await pickMore(page, "Очистить всё");
+      await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
       if (language === "en") await pickMore(page, "RU → EN");
       const system = page.locator(".commands button, .modes button, .editing button, .space");
       const boxes = () =>
@@ -310,7 +310,7 @@ for (const variant of ["C"]) {
             focusable: el.getAttribute("focusable")
           }))
         );
-        expect(icons.length).toBe(7);
+        expect(icons.length).toBe(8);
         expect(new Set(icons.map((icon) => icon.path)).size).toBe(icons.length);
         expect(
           icons.every(
@@ -431,7 +431,7 @@ for (const variant of ["C"]) {
           };
         })
       );
-      expect(navigation).toHaveLength(8);
+      expect(navigation).toHaveLength(7);
       expect(navigation.every((r) => r.height >= 80 && r.visible && !r.clipped)).toBe(true);
       await page.getByRole("button", { name: "В начало", exact: true }).click();
       await page.getByRole("button", { name: "Буквы", exact: true }).click();
@@ -454,7 +454,7 @@ for (const variant of ["C"]) {
       await expect(keys.first()).toBeEnabled();
       await expect(page.getByRole("textbox", { name: "Черновик" })).toContainText("1!");
       const draftBeforeClear = await page.getByRole("textbox").textContent();
-      await pickMore(page, "Очистить всё");
+      await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
       await expect(page.getByRole("textbox")).toHaveText("");
       await page.getByRole("button", { name: "Отменить", exact: true }).click();
       await expect(page.getByRole("textbox")).toHaveText(draftBeforeClear!);
@@ -671,4 +671,37 @@ test("the longest suggestion stays readable in every window size", async ({ page
     expect(clipped, `${width}x${height}`).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`long-${width}.png`) });
   }
+});
+
+test("the clear key stands beside the text, keeps clear of it and can be undone", async ({
+  page
+}) => {
+  await page.goto("/typing-prototype.html");
+  const clear = page.getByRole("button", { name: "Очистить всё", exact: true });
+  const draft = page.getByRole("textbox", { name: "Черновик" });
+  for (const [width, height] of [
+    [800, 600],
+    [1366, 768],
+    [1920, 1080]
+  ]) {
+    await page.setViewportSize({ width, height });
+    const text = (await draft.boundingBox())!;
+    const key = (await clear.boundingBox())!;
+    expect(text.x + text.width).toBeLessThan(key.x);
+    expect(Math.abs(text.y - key.y)).toBeLessThan(1);
+    expect(Math.abs(text.height - key.height)).toBeLessThan(1);
+    expect(key.width).toBeGreaterThan(80);
+    await page.screenshot({ path: test.info().outputPath(`clear-${width}.png`) });
+  }
+  const before = await draft.textContent();
+  await clear.click();
+  await expect(draft).toHaveText("");
+  await expect(clear).toBeDisabled();
+  await page.getByRole("button", { name: "Отменить", exact: true }).click();
+  await expect(draft).toHaveText(before!);
+  await page.getByRole("button", { name: "Ещё", exact: true }).click();
+  await expect(page.locator(".navigation button")).toHaveCount(7);
+  await page.screenshot({ path: test.info().outputPath("more.png") });
+  await clear.click();
+  await expect(page.locator(".navigation")).toHaveCount(0);
 });

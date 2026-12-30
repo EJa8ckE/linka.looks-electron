@@ -50,10 +50,13 @@ export function createE2EContext(
   explicitTelemetryChoice = true,
   appearance: Appearance = "neutral"
 ): E2EContext {
-  const root = mkdtempSync(
-    join(
-      process.platform === "win32" && process.env.APPDATA ? process.env.APPDATA : tmpdir(),
-      "linka-e2e-"
+  // The app may resolve macOS's /var link, and the Bubble socket name depends on the exact path.
+  const root = realpathSync(
+    mkdtempSync(
+      join(
+        process.platform === "win32" && process.env.APPDATA ? process.env.APPDATA : tmpdir(),
+        "linka-e2e-"
+      )
     )
   );
   const userDataDir = join(root, "userData");

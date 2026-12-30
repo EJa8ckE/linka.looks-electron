@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
+import { pickMore } from "./typingKeys";
 
 for (const [width, height] of [
   [1024, 600],
@@ -40,9 +41,8 @@ for (const [width, height] of [
         };
       });
       await page.goto("/typing-prototype.html");
-      await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
-      if (language === "en")
-        await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+      await pickMore(page, "Очистить всё");
+      if (language === "en") await pickMore(page, "RU → EN");
       const system = page.locator(".commands button, .modes button, .editing button, .space");
       const boxes = () =>
         system.evaluateAll((buttons) =>
@@ -61,12 +61,17 @@ for (const [width, height] of [
       const letterHeights = await page
         .locator(".keys button")
         .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
-      await page.getByRole("button", { name: "Цифры", exact: true }).click();
+      await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
       const keys = page.locator(".keys button");
-      await expect(keys).toHaveCount(12);
-      expect(await keys.allTextContents()).toEqual(Array.from("123*456№7890"));
+      await expect(keys).toHaveCount(33);
+      expect((await keys.allTextContents()).join("")).toBe(
+        "1234567890№.,!?;:—-()\"'«»/@#%+*=Строка"
+      );
       await checkContentBounds(page);
-      expect(await boxes()).toEqual(before);
+      // Only the first side key changes its name: it now leads back to the letters.
+      expect(await boxes()).toEqual(
+        before.map((box) => (box.label === "Цифры и знаки" ? { ...box, label: "Буквы" } : box))
+      );
       const geometry = await keys.evaluateAll((buttons) =>
         buttons.map((button) => {
           const r = button.getBoundingClientRect();
@@ -104,7 +109,7 @@ for (const [width, height] of [
         return text;
       });
       expect(selected).toBe("*№");
-      for (const name of ["Буквы", "Знаки", "Курсор", "Цифры"]) {
+      for (const name of ["Буквы", "Ещё", "Буквы", "Цифры и знаки"]) {
         await page.getByRole("button", { name, exact: true }).click();
         await expect(output).toHaveText("*№");
       }
@@ -131,7 +136,7 @@ for (const [width, height] of [
       );
       await page.reload();
       await expect(output).toHaveText("*№");
-      await page.getByRole("button", { name: "Цифры", exact: true }).click();
+      await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
       await page.getByRole("button", { name: "*", exact: true }).click();
       await expect(output).toHaveText("*№*");
     });
@@ -256,7 +261,23 @@ for (const variant of ["C"]) {
       ).toHaveText("Пауза");
       const keys = page.locator('[aria-label="Клавиши"] button');
       await expect(keys).toHaveCount(33);
-      expect((await keys.allTextContents()).join("")).toBe("ёйцукенгшщзхъфывапролджэячсмитьбю");
+      expect((await keys.allTextContents()).join("")).toBe("йцукенгшщзхфывапролджэячсмитьбюъё");
+      const sizes = await keys.evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().width)
+      );
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(0.1);
+      const lastLetter = (await keys.nth(10).boundingBox())!;
+      const side = (await page.locator(".modes button").first().boundingBox())!;
+      const captions = await page
+        .locator(".modes small")
+        .evaluateAll((elements) =>
+          elements.map(
+            (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)
+          )
+        );
+      expect(Math.max(...captions)).toBeLessThan(1.5);
+      // The side column stands apart, so gaze on the last letter does not slip onto it.
+      expect(side.x - lastLetter.x - lastLetter.width).toBeGreaterThanOrEqual(15.9);
       const predictions = page.locator('[aria-label="Подсказки слов"] button');
       await expect(predictions).toHaveCount(5);
       const before = await keys.evaluateAll((buttons) =>
@@ -277,8 +298,7 @@ for (const variant of ["C"]) {
       ).toEqual(before);
       const measurements: unknown[] = [];
       for (const language of ["ru", "en"]) {
-        if (language === "en")
-          await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+        if (language === "en") await pickMore(page, "RU → EN");
         await expect(keys).toHaveCount(language === "ru" ? 33 : 26);
         if (language === "en")
           expect((await keys.allTextContents()).join("")).toBe("qwertyuiopasdfghjklzxcvbnm");
@@ -290,7 +310,7 @@ for (const variant of ["C"]) {
             focusable: el.getAttribute("focusable")
           }))
         );
-        expect(icons.length).toBe(10);
+        expect(icons.length).toBe(7);
         expect(new Set(icons.map((icon) => icon.path)).size).toBe(icons.length);
         expect(
           icons.every(
@@ -397,7 +417,7 @@ for (const variant of ["C"]) {
       await page.screenshot({ path: test.info().outputPath("speaking.png") });
       await page.getByRole("button", { name: "Стоп", exact: true }).click();
       await expect(page.getByRole("button", { name: "Озвучить всё", exact: true })).toBeEnabled();
-      await page.getByRole("button", { name: "Курсор", exact: true }).click();
+      await page.getByRole("button", { name: "Ещё", exact: true }).click();
       await expect(keys).toHaveCount(0);
       await checkContentBounds(page);
       await page.screenshot({ path: test.info().outputPath("cursor.png") });
@@ -411,16 +431,13 @@ for (const variant of ["C"]) {
           };
         })
       );
-      expect(navigation).toHaveLength(6);
+      expect(navigation).toHaveLength(8);
       expect(navigation.every((r) => r.height >= 80 && r.visible && !r.clipped)).toBe(true);
       await page.getByRole("button", { name: "В начало", exact: true }).click();
-      await page.getByRole("button", { name: "Цифры", exact: true }).click();
-      await expect(keys).toHaveCount(12);
-      await checkContentBounds(page);
-      await page.screenshot({ path: test.info().outputPath("numbers.png") });
+      await page.getByRole("button", { name: "Буквы", exact: true }).click();
+      await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
+      await expect(keys).toHaveCount(33);
       await page.getByRole("button", { name: "1", exact: true }).click();
-      await page.getByRole("button", { name: "Знаки", exact: true }).click();
-      await expect(keys).toHaveCount(22);
       await checkContentBounds(page);
       await page.screenshot({ path: test.info().outputPath("symbols.png") });
       await page.getByRole("button", { name: "!", exact: true }).click();
@@ -437,15 +454,18 @@ for (const variant of ["C"]) {
       await expect(keys.first()).toBeEnabled();
       await expect(page.getByRole("textbox", { name: "Черновик" })).toContainText("1!");
       const draftBeforeClear = await page.getByRole("textbox").textContent();
-      await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
+      await pickMore(page, "Очистить всё");
       await expect(page.getByRole("textbox")).toHaveText("");
       await page.getByRole("button", { name: "Отменить", exact: true }).click();
       await expect(page.getByRole("textbox")).toHaveText(draftBeforeClear!);
-      await page.getByRole("button", { name: "а → А", exact: true }).click();
+      await page.getByRole("button", { name: "Большая буква", exact: true }).click();
       await expect(keys.first()).toHaveText("Q");
-      await page.getByRole("button", { name: "А → а", exact: true }).click();
+      await page.getByRole("button", { name: "Все буквы большие", exact: true }).click();
+      await checkContentBounds(page);
+      await page.getByRole("button", { name: "Маленькие буквы", exact: true }).click();
+      await expect(keys.first()).toHaveText("q");
       if (width === 1366) {
-        await page.getByRole("button", { name: "Знаки", exact: true }).click();
+        await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
         for (let line = 0; line < 8; line++)
           await page.getByRole("button", { name: "Новая строка", exact: true }).click();
         const visibleCaret = await page.locator(".caret").evaluate((caret) => {
@@ -588,7 +608,7 @@ for (const [width, height] of [
     await page.reload();
     await expect(output).toContainText("Long English text");
     expect(await output.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await page.getByRole("button", { name: "Курсор", exact: true }).click();
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
     for (const name of ["В начало", "Слово вправо", "В конец"]) {
       await page.getByRole("button", { name, exact: true }).click();
       expect(

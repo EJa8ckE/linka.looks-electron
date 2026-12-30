@@ -34,14 +34,6 @@
       <span>{{ beforeCaret }}</span
       ><span ref="caret" class="caret" aria-label="Курсор"></span><span>{{ afterCaret }}</span>
     </div>
-    <eye-button
-      class="output-position"
-      :aria-label="`Строка вывода: ${outputAtBottom ? 'Снизу' : 'Сверху'}`"
-      @click="store.updateUI({ outputPosition: outputAtBottom ? 'top' : 'bottom' })"
-    >
-      <span aria-hidden="true">{{ outputAtBottom ? "↑" : "↓" }}</span>
-      <small>Строка {{ outputAtBottom ? "снизу" : "сверху" }}</small>
-    </eye-button>
     <p v-if="error" role="alert" class="status error">{{ error }}</p>
 
     <div class="predictions" aria-label="Подсказки слов">
@@ -62,46 +54,29 @@
 
     <nav class="modes" aria-label="Экран клавиатуры">
       <eye-button
-        aria-label="Буквы"
-        :aria-pressed="model.screen === 'letters'"
-        @click="model.show('letters')"
-        ><span aria-hidden="true">{{ model.language === "ru" ? "АБВ" : "ABC" }}</span
-        ><small>Буквы</small></eye-button
+        :aria-label="model.screen === 'letters' ? 'Цифры и знаки' : 'Буквы'"
+        @click="model.show(model.screen === 'letters' ? 'symbols' : 'letters')"
+        ><span aria-hidden="true">{{
+          model.screen === "letters" ? "123 ?!" : model.language === "ru" ? "АБВ" : "ABC"
+        }}</span
+        ><small>{{ model.screen === "letters" ? "Цифры" : "Буквы" }}</small></eye-button
       >
       <eye-button
-        :aria-label="model.language === 'ru' ? 'RU → EN' : 'EN → RU'"
-        :aria-pressed="model.language === 'en'"
-        @click="changeLanguage"
-        ><span aria-hidden="true">{{ model.language === "ru" ? "RU" : "EN" }}</span
-        ><small>Язык</small></eye-button
+        :aria-label="letterCase.label"
+        :aria-pressed="model.letterCase !== 'lower'"
+        @click="model.nextLetterCase()"
+        ><span aria-hidden="true">{{ letterCase.sign }}</span
+        ><small>{{ letterCase.caption }}</small></eye-button
       >
       <eye-button
-        aria-label="Цифры"
-        :aria-pressed="model.screen === 'numbers'"
-        @click="model.show('numbers')"
-        ><span aria-hidden="true">123</span><small>Цифры</small></eye-button
-      >
-      <eye-button
-        aria-label="Знаки"
-        :aria-pressed="model.screen === 'symbols'"
-        @click="model.show('symbols')"
-        ><span aria-hidden="true">#+=</span><small>Знаки</small></eye-button
-      >
-      <eye-button
-        aria-label="Курсор"
-        :aria-pressed="model.screen === 'cursor'"
-        @click="model.show('cursor')"
-        ><typing-icon name="cursor" /><small>Курсор</small></eye-button
-      >
-      <eye-button
-        :aria-label="model.uppercase ? 'А → а' : 'а → А'"
-        :aria-pressed="model.uppercase"
-        @click="model.uppercase = !model.uppercase"
-        ><typing-icon name="case" /><small>Регистр</small></eye-button
+        aria-label="Ещё"
+        :aria-pressed="model.screen === 'more'"
+        @click="model.show('more')"
+        ><span aria-hidden="true">•••</span><small>Ещё</small></eye-button
       >
     </nav>
 
-    <div v-if="model.screen === 'cursor'" class="navigation" aria-label="Навигация по тексту">
+    <div v-if="model.screen === 'more'" class="navigation" aria-label="Курсор, язык и очистка">
       <eye-button aria-label="В начало" @click="model.move(0)"
         ><typing-icon name="start" /><small>В начало</small></eye-button
       >
@@ -111,6 +86,12 @@
       <eye-button aria-label="Символ влево" @click="model.move(model.draft.caret - 1)"
         ><typing-icon name="left" /><small>Символ влево</small></eye-button
       >
+      <eye-button
+        :aria-label="model.language === 'ru' ? 'RU → EN' : 'EN → RU'"
+        @click="changeLanguage"
+        ><span aria-hidden="true">{{ model.language === "ru" ? "RU → EN" : "EN → RU" }}</span
+        ><small>Язык</small></eye-button
+      >
       <eye-button aria-label="В конец" @click="model.move(model.characters.length)"
         ><typing-icon name="end" /><small>В конец</small></eye-button
       >
@@ -119,6 +100,9 @@
       >
       <eye-button aria-label="Символ вправо" @click="model.move(model.draft.caret + 1)"
         ><typing-icon name="right" /><small>Символ вправо</small></eye-button
+      >
+      <eye-button aria-label="Очистить всё" :disabled="!model.draft.text" @click="clearDraft"
+        ><typing-icon name="clear" /><small>Очистить всё</small></eye-button
       >
     </div>
     <template v-else>
@@ -161,9 +145,6 @@
         :disabled="model.draft.caret === 0"
         @click="model.backspaceWord()"
         ><typing-icon name="word" /><small>Слово</small></eye-button
-      >
-      <eye-button aria-label="Очистить всё" :disabled="!model.draft.text" @click="model.clear()"
-        ><typing-icon name="clear" /><small>Очистить</small></eye-button
       >
     </div>
   </section>
@@ -274,8 +255,24 @@ function acceptSuggestion(edit: TypingEdit | undefined) {
   if (suggestions.value.includes(edit)) model.accept(edit.draft);
 }
 
+const letterCase = computed(
+  () =>
+    ({
+      lower: { label: "Большая буква", sign: "Аа", caption: "Большая" },
+      once: { label: "Все буквы большие", sign: "А", caption: "Одна" },
+      upper: { label: "Маленькие буквы", sign: "АА", caption: "Все" }
+    })[model.letterCase]
+);
+
+// Both are one-off actions, so typing continues without an extra step back.
 function changeLanguage() {
   model.language = model.language === "ru" ? "en" : "ru";
+  model.show("letters");
+}
+
+function clearDraft() {
+  model.clear();
+  model.show("letters");
 }
 
 function scrollToCaret() {
@@ -322,9 +319,10 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(18, minmax(0, 1fr));
+  /* Eleven letters and one side key; the wide gap keeps gaze on the last letter off the side key. */
+  grid-template-columns: minmax(0, 11fr) minmax(0, 1fr);
   grid-template-rows: var(--output-height) repeat(5, minmax(0, 1fr));
-  gap: 6px 10px;
+  gap: 6px 16px;
   padding: 8px;
   color: rgb(var(--v-theme-on-surface));
   background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 12%, rgb(var(--v-theme-background)));
@@ -351,16 +349,13 @@ onBeforeUnmount(() => {
   --error-row: 1;
   grid-template-rows: 36px repeat(5, minmax(0, 1fr)) var(--output-height);
 }
-.output-position {
-  grid-column: 16 / 19;
-  grid-row: var(--output-row);
-}
 .typing-unavailable {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(129px, 1fr);
 }
 .typing-unavailable .commands {
   grid-column: 1;
+  width: 100%;
   grid-row: 2;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -376,22 +371,26 @@ onBeforeUnmount(() => {
   min-height: 0;
   min-width: 0;
 }
+/* The bottom row shares its width as 3 + 2 + 3 keys, with the space bar in the middle. */
+.commands,
+.editing {
+  grid-column: 1 / -1;
+  width: calc((100% - 20px) * 3 / 8);
+}
 .commands {
-  grid-column: 1 / 8;
   grid-row: var(--edit-row);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 10px;
 }
 .modes {
-  grid-column: 16 / 19;
+  grid-column: 2;
   grid-row: var(--key-row) / span 3;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
 }
 .editing {
-  grid-column: 12 / 19;
+  justify-self: end;
   grid-row: var(--edit-row);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 10px;
 }
 .predictions {
@@ -402,7 +401,7 @@ onBeforeUnmount(() => {
 }
 .keys,
 .navigation {
-  grid-column: 1 / 16;
+  grid-column: 1;
   grid-row: var(--key-row) / span 3;
 }
 .error {
@@ -422,7 +421,7 @@ onBeforeUnmount(() => {
   grid-template-rows: repeat(3, minmax(0, 1fr));
 }
 .navigation {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 .typing :deep(.eyebtn) {
@@ -460,6 +459,10 @@ onBeforeUnmount(() => {
   font-size: clamp(20px, 2.4vw, 34px);
   font-weight: 600;
 }
+.modes :deep(.eyebtn) {
+  font-size: clamp(16px, 2.1vw, 34px);
+  padding: 4px 0;
+}
 .modes :deep(small) {
   font-size: clamp(12px, 1.3vw, 18px);
 }
@@ -470,8 +473,10 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 9%, rgb(var(--v-theme-surface)));
 }
 .typing :deep(.space) {
-  grid-column: 8 / 12;
+  grid-column: 1 / -1;
   grid-row: var(--edit-row);
+  justify-self: center;
+  width: calc((100% - 20px) / 4);
   border: 2px solid rgb(var(--v-theme-primary));
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 9%, rgb(var(--v-theme-surface)));
 }
@@ -516,7 +521,7 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 3px rgb(var(--v-theme-primary));
 }
 .draft {
-  grid-column: 1 / 16;
+  grid-column: 1 / -1;
   grid-row: var(--output-row);
   min-height: 0;
   position: relative;

@@ -26,8 +26,6 @@ const paths = {
   character: "M9 5h12v14H9l-7-7z M13 9l4 6 M17 9l-4 6",
   word: "M8 3h13v18H8l-6-9z M11 8h7 M11 12h7 M11 16h4",
   space: "M3 9v6h18V9",
-  cursor: "M3 12h18 M6 9l-3 3 3 3 M18 9l3 3-3 3 M10 3h4 M12 3v18 M10 21h4",
-  case: "M5 14V9H2l6-6 6 6h-3v5z M4 20h8 M17 11l4 9 M15 20l4-9 M16 17h4",
   start: "M4 4v16 M20 12H8 M13 7l-5 5 5 5",
   end: "M20 4v16 M4 12h12 M11 7l5 5-5 5",
   left: "M20 12H4 M10 6l-6 6 6 6",

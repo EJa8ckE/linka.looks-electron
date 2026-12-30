@@ -7,6 +7,7 @@ import {
   firstTestWindow,
   launchTestElectron
 } from "./helpers";
+import { pickMore } from "./typingKeys";
 
 test("eye typing: full layout, sticky screens, undo, navigation and restart persistence", async () => {
   test.setTimeout(60000);
@@ -59,42 +60,34 @@ test("eye typing: full layout, sticky screens, undo, navigation and restart pers
       await page.screenshot({
         path: test.info().outputPath(`full-ru-${size.width}x${size.height}.png`)
       });
-      await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+      await pickMore(page, "RU → EN");
       await expect(page.locator('[aria-label="Клавиши"] button')).toHaveCount(26);
       await page.screenshot({
         path: test.info().outputPath(`full-en-${size.width}x${size.height}.png`)
       });
-      await page.getByRole("button", { name: "EN → RU", exact: true }).click();
+      await pickMore(page, "EN → RU");
     }
     await page.getByRole("button", { name: "а", exact: true }).click();
-    await page.getByRole("button", { name: "Цифры", exact: true }).click();
+    await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
     await page.getByRole("button", { name: "1", exact: true }).click();
     await page.getByRole("button", { name: "2", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Цифры", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    await page.getByRole("button", { name: "Знаки", exact: true }).click();
     await page.getByRole("button", { name: "!", exact: true }).click();
     await page.getByRole("button", { name: "?", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Знаки", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    await expect(page.getByRole("button", { name: "Буквы", exact: true })).toBeVisible();
     await expect(draft()).toHaveText("а12!?");
-    await page.getByRole("button", { name: "Очистить всё", exact: true }).click();
+    await pickMore(page, "Очистить всё");
     await expect(draft()).toHaveText("");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
     await expect(draft()).toHaveText("а12!?");
-    await page.getByRole("button", { name: "Курсор", exact: true }).click();
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
     await expect(page.getByLabel("Клавиши", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "В начало", exact: true }).click();
     await page.getByRole("button", { name: "Символ вправо", exact: true }).click();
     await page.getByRole("button", { name: "Буквы", exact: true }).click();
     await page.getByRole("button", { name: "б", exact: true }).click();
     await expect(draft()).toHaveText("аб12!?");
-    await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+    await pickMore(page, "RU → EN");
     await page.getByRole("button", { name: "h", exact: true }).click();
     await page.getByRole("button", { name: "i", exact: true }).click();
     await expect(draft()).toHaveText("абhi12!?");

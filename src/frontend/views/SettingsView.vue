@@ -1,399 +1,199 @@
 <template>
-  <v-container fluid class="settings-view py-6">
-    <v-row dense>
-      <v-col cols="12" lg="8">
-        <v-card density="compact">
-          <v-card-title> Управление коммуникатором </v-card-title>
-          <v-card-text class="py-2">
-            <h2 id="settings-selection" class="text-subtitle-1 mb-2">1. Как выбирать карточку</h2>
-            <p class="settings-explanation mb-2">
-              Выбор выделяет карточку, но ещё не запускает её действие. Можно сочетать способы
-              управления — настройки ниже не исключают друг друга.
-            </p>
-            <v-checkbox v-model="eyeSelect" density="compact" hide-details label="Выбор глазами" />
-            <p class="text-caption text-medium-emphasis mb-3">
-              Для клавиатуры и джойстика назначьте кнопки перемещения в разделе ниже.
-            </p>
-            <details class="settings-disclosure">
-              <summary>Настройка экрана и Tobii</summary>
-              <v-row dense class="mt-2">
-                <v-col cols="12" sm="6">
-                  <v-btn block min-height="48" variant="outlined" to="/calibration"
-                    >Настройка масштаба экрана</v-btn
-                  >
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-btn
-                    block
-                    color="primary"
-                    density="comfortable"
-                    to="/tobii-calibration"
-                    variant="tonal"
-                    min-height="48"
-                  >
-                    Калибровка Tobii
-                  </v-btn>
-                </v-col>
-              </v-row>
-            </details>
-            <details class="settings-disclosure">
-              <summary>Перелистывание и выход из набора</summary>
-              <v-row dense class="mt-2">
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="pageTurnMode"
-                    :items="pageTurnModeOptions"
-                    density="compact"
-                    hide-details
-                    item-title="text"
-                    item-value="value"
-                    label="Способ перелистывания"
-                  />
-                  <div class="text-caption text-medium-emphasis mt-1">
-                    Только для стрелок перелистывания в просмотре набора.
-                  </div>
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-checkbox
-                    v-model="isExitButton"
-                    density="compact"
-                    hide-details
-                    label="Кнопка выхода из набора глазами"
-                  />
-                </v-col>
-              </v-row>
-            </details>
-
-            <v-divider class="my-2" />
-
-            <h2 id="settings-activation" class="text-subtitle-1 mb-2">2. Как запускать действие</h2>
-            <p class="settings-explanation mb-3">
-              Активация запускает действие выбранной карточки. Оставьте удобные способы включёнными
-              одновременно: взгляд после задержки, щелчок мыши или назначенная кнопка.
-            </p>
-            <v-row dense>
-              <v-col cols="12" sm="6" md="4">
-                <v-checkbox
-                  v-model="eyeActivation"
-                  density="compact"
-                  hide-details
-                  label="Активация глазами"
-                />
-              </v-col>
-              <v-col cols="12" sm="6" md="4">
-                <v-checkbox
-                  v-model="mouseActivation"
-                  density="compact"
-                  hide-details
-                  label="Активация мышкой"
-                />
-              </v-col>
-              <v-col cols="12" sm="6" md="4">
-                <v-checkbox
-                  v-model="keyboardActivation"
-                  density="compact"
-                  hide-details
-                  label="Активация клавиатурой"
-                />
-              </v-col>
-              <v-col cols="12" sm="6" md="4">
-                <v-checkbox
-                  v-model="joystickActivation"
-                  density="compact"
-                  hide-details
-                  label="Активация джойстиком"
-                />
-              </v-col>
-            </v-row>
-            <details class="settings-disclosure">
-              <summary>Назначить клавиши и кнопки джойстика</summary>
-              <input-settings class="mt-2" />
-            </details>
-
-            <template v-if="eyeActivation">
-              <v-divider class="my-2" />
-              <div class="d-flex align-center ga-3">
-                <h2 class="text-subtitle-1">3. Сколько удерживать взгляд</h2>
-                <v-chip color="primary" size="small" variant="tonal"> {{ timeout }} с </v-chip>
-              </div>
-              <p class="settings-explanation mt-2">
-                Удерживайте взгляд на карточке {{ timeout }} с, чтобы запустить действие. Увеличьте
-                задержку, если карточки срабатывают раньше, чем нужно.
-              </p>
-              <v-slider
-                v-model="timeout"
-                class="mt-1"
-                density="compact"
-                hide-details
-                max="5"
-                min="0.1"
-                step="0.1"
-                thumb-label
-                aria-label="Задержка взгляда для активации в секундах"
-              />
-            </template>
-
-            <v-divider class="my-2" />
-            <v-select
-              v-model="outputPosition"
-              :items="[
-                { title: 'Сверху', value: 'top' },
-                { title: 'Снизу', value: 'bottom' }
-              ]"
-              label="Положение строки вывода"
-              hint="Для всех обычных наборов и режима печати. Снизу доступны текст и озвучивание."
-              persistent-hint
-              class="mb-4"
-            />
-            <v-select
-              v-model="dwellIndicator"
-              :items="dwellIndicatorOptions"
-              label="Индикатор ожидания взгляда"
-              hint="Меняет только анимацию. Время удержания остаётся прежним."
-              persistent-hint
-              class="mb-4"
-              data-testid="dwell-indicator-select"
-            />
-            <h2 id="settings-trial" class="text-subtitle-1 mb-2">Проверить без последствий</h2>
-            <p class="settings-explanation mb-3">
-              Выберите и активируйте пробную карточку привычным способом. Она только подтвердит
-              срабатывание: ничего не произнесёт и не откроет.
-            </p>
-            <eye-button
-              class="settings-trial"
-              data-testid="settings-trial-button"
-              @click="trialCount += 1"
-            >
-              Пробная карточка
-            </eye-button>
-            <p class="mt-2" role="status" data-testid="settings-trial-status">
-              {{ trialCount ? `Сработало: ${trialCount}` : "Ожидание активации" }}
-            </p>
-            <p v-if="!store.button.enabled" class="text-caption text-medium-emphasis">
-              Управление приостановлено. Включите его в наборе, затем вернитесь к проверке.
-            </p>
-            <details class="settings-disclosure">
-              <summary>Звук щелчка и анимация</summary>
-              <v-checkbox v-model="clickSound" hide-details label="Звук щелчка" />
-              <v-checkbox v-model="animation" hide-details label="Анимация изображений" />
-            </details>
-            <details class="settings-disclosure">
-              <summary>Конфиденциальность</summary>
-              <v-radio-group v-model="telemetryConsent" density="compact" hide-details inline>
-                <v-radio label="Не отправлять" value="disabled" />
-                <v-radio label="Отправлять" value="enabled" />
-              </v-radio-group>
-              <div class="text-caption text-medium-emphasis">
-                Отправляются только названия действий и версия приложения. Содержимое карточек,
-                названия файлов, пути и тексты ошибок не отправляются.
-              </div>
-              <v-btn class="mt-2" min-height="48" variant="text" @click="openPrivacy">
-                Политика конфиденциальности
-              </v-btn>
-            </details>
-            <system-interaction-settings />
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" lg="4">
-        <details class="settings-disclosure settings-secondary">
-          <summary>Оформление карточек</summary>
-          <color-settings class="mt-2" />
-        </details>
-        <details class="settings-disclosure settings-secondary">
-          <summary>Голос и проверка произношения</summary>
-          <voice-settings class="mt-2" />
-        </details>
-      </v-col>
-    </v-row>
-  </v-container>
+  <div class="settings-view">
+    <!-- PageWatcher takes Enter on the whole window for cards; here it has to press the button. -->
+    <nav class="settings-nav" aria-label="Разделы настроек" @keydown.enter.stop>
+      <button
+        v-for="item in SETTINGS_SECTIONS"
+        :key="item.id"
+        type="button"
+        class="settings-nav-item"
+        :aria-current="item.id === section ? 'page' : undefined"
+        @click="open(item.id)"
+      >
+        <v-icon aria-hidden="true">{{ item.icon }}</v-icon>
+        <span>{{ item.title }}</span>
+      </button>
+    </nav>
+    <section ref="panel" class="settings-panel" aria-labelledby="settings-section-title">
+      <h2 id="settings-section-title">{{ title }}</h2>
+      <v-defaults-provider :defaults="controlDefaults">
+        <component :is="panels[section]" />
+      </v-defaults-provider>
+    </section>
+  </div>
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref } from "vue";
-import { useLooksStore } from "@/frontend/store";
-import { shell } from "electron";
+import { computed, nextTick, onMounted, ref, watch, type Component } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
+import GazeSettings from "@/frontend/components/Settings/GazeSettings.vue";
+import InputSettings from "@/frontend/components/Settings/InputSettings.vue";
+import ViewingSettings from "@/frontend/components/Settings/ViewingSettings.vue";
+import PersonalWordsSettings from "@/frontend/components/Settings/PersonalWordsSettings.vue";
 import ColorSettings from "@/frontend/components/Settings/ColorsSettings.vue";
 import VoiceSettings from "@/frontend/components/Settings/VoiceSettings.vue";
-import InputSettings from "@/frontend/components/Settings/InputSettings.vue";
-import SystemInteractionSettings from "@/frontend/components/Settings/SystemInteractionSettings.vue";
-import EyeButton from "@/frontend/components/EyeButton.vue";
+import PrivacySettings from "@/frontend/components/Settings/PrivacySettings.vue";
 import { Telemetry } from "@/frontend/utils/Telemetry";
-import type { PageTurnMode, DwellIndicatorMode } from "@/frontend/store/LINKaStore";
-import type { TelemetryConsent } from "@/frontend/utils/TelemetryConsent";
+import { SETTINGS_SECTIONS, resolveSection, type SectionId } from "./settingsSections";
 
-const store = useLooksStore();
-const outputPosition = computed({
-  get: () => store.ui.outputPosition,
-  set: (value: "top" | "bottom") => store.updateUI({ outputPosition: value })
-});
-const trialCount = ref(0);
-const dwellIndicatorOptions = [
-  { title: "От краёв к центру", value: "inward" },
-  { title: "Круг по центру", value: "circle" }
-];
-const dwellIndicator = computed({
-  get: (): DwellIndicatorMode => store.button.dwellIndicator ?? "inward",
-  set: (value: DwellIndicatorMode) => store.updateButton({ dwellIndicator: value })
-});
+const route = useRoute();
+const router = useRouter();
+const panel = ref<HTMLElement>();
+const panels: Record<SectionId, Component> = {
+  gaze: GazeSettings,
+  input: InputSettings,
+  viewing: ViewingSettings,
+  words: PersonalWordsSettings,
+  appearance: ColorSettings,
+  voice: VoiceSettings,
+  privacy: PrivacySettings
+};
+const controlDefaults = {
+  VBtn: { rounded: "lg", minHeight: 48 },
+  VSwitch: { inset: true, hideDetails: true },
+  VRadioGroup: { color: "on-surface" }
+};
+const section = computed(() => resolveSection(route.query.section));
+const title = computed(() => SETTINGS_SECTIONS.find(({ id }) => id === section.value)?.title);
 
-const pageTurnModeOptions: { text: string; value: PageTurnMode }[] = [
-  { text: "Стрелки скрыты", value: "hidden" },
-  { text: "Только мышь", value: "mouseOnly" },
-  { text: "Мышь и глаза", value: "mouseAndEyes" }
-];
+function open(id: SectionId) {
+  // Replaced, not pushed: "Назад" leaves the settings in one step.
+  void router.replace({ path: route.path, query: { ...route.query, section: id } });
+}
 
+async function showStart() {
+  await nextTick();
+  if (route.query.section === "bubble")
+    panel.value?.querySelector("#settings-system-interaction")?.scrollIntoView?.();
+  else panel.value?.closest(".app-main")?.scrollTo?.({ top: 0 });
+}
+
+watch(() => route.query.section, showStart);
 onMounted(() => {
   Telemetry.product("openSettings");
+  if (route.query.section === "bubble") void showStart();
 });
-
-const timeout = computed({
-  get() {
-    return store.button.timeout / 1000;
-  },
-  set(value: number) {
-    store.updateButton({ timeout: value * 1000 });
-  }
-});
-
-const eyeSelect = computed({
-  get() {
-    return store.button.eyeSelect;
-  },
-  set(value: boolean) {
-    store.updateButton({ eyeSelect: value });
-  }
-});
-
-const clickSound = computed({
-  get() {
-    return store.button.clickSound;
-  },
-  set(value: boolean) {
-    store.updateButton({ clickSound: value });
-  }
-});
-
-const pageTurnMode = computed({
-  get() {
-    return store.button.pageTurnMode;
-  },
-  set(value: PageTurnMode) {
-    store.updateButton({ pageTurnMode: value });
-  }
-});
-
-const eyeActivation = computed({
-  get() {
-    return store.button.eyeActivation;
-  },
-  set(value: boolean) {
-    store.updateButton({ eyeActivation: value });
-  }
-});
-
-const joystickActivation = computed({
-  get() {
-    return store.button.joystickActivation;
-  },
-  set(value: boolean) {
-    store.updateButton({ joystickActivation: value });
-  }
-});
-
-const keyboardActivation = computed({
-  get() {
-    return store.button.keyboardActivation;
-  },
-  set(value: boolean) {
-    store.updateButton({ keyboardActivation: value });
-  }
-});
-
-const mouseActivation = computed({
-  get() {
-    return store.button.mouseActivation;
-  },
-  set(value: boolean) {
-    store.updateButton({ mouseActivation: value });
-  }
-});
-
-const animation = computed({
-  get() {
-    return store.button.animation;
-  },
-  set() {
-    store.updateButton({ animation: !store.button.animation });
-  }
-});
-
-const isExitButton = computed({
-  get() {
-    return store.ui.exitButton;
-  },
-  set(value: boolean) {
-    store.updateUI({ exitButton: value });
-  }
-});
-
-const telemetryConsent = computed({
-  get() {
-    return store.telemetryConsent;
-  },
-  set(value: TelemetryConsent) {
-    if (value !== "unknown") void store.setTelemetryPreference(value);
-  }
-});
-
-function openPrivacy() {
-  shell.openExternal("https://metric.linka.su/privacy");
-}
 </script>
 
 <style scoped>
 .settings-view {
-  max-width: 1440px;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 860px);
+  align-items: start;
+  gap: 24px;
+  padding: 24px;
+  font-size: 1rem;
+  line-height: 1.5;
 }
-.settings-explanation {
-  color: var(--linka-muted);
-  line-height: 1.6;
+.settings-nav {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 4px;
 }
-.settings-disclosure {
-  margin-top: 12px;
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: rgb(var(--v-theme-on-background));
+  line-height: 1.3;
+  text-align: left;
 }
-.settings-disclosure > summary {
-  padding: 12px 4px;
-  min-height: 48px;
-  cursor: pointer;
-  font-weight: 600;
+.settings-nav-item:hover {
+  background: rgba(var(--v-theme-primary), 0.12);
 }
-.settings-secondary {
-  border-bottom: 1px solid var(--linka-border);
+.settings-nav-item:focus-visible {
+  outline-color: rgb(var(--v-theme-on-background));
 }
-.settings-trial {
-  height: 100px;
-  max-width: 360px;
-  font-size: 1.125rem;
+.settings-nav-item[aria-current]:focus-visible {
+  outline-color: rgb(var(--v-theme-on-primary));
 }
-.settings-view :deep(.v-card-title) {
-  white-space: normal;
-  font-size: 1.25rem;
-  line-height: 1.4;
-  padding-top: 20px;
-  padding-bottom: 12px;
+.settings-nav-item[aria-current] {
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  font-weight: 700;
 }
-.settings-view :deep(.v-card) {
+.settings-panel {
+  padding: 24px 28px;
   border: 1px solid var(--linka-border);
   border-radius: 16px;
-  box-shadow: none;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
 }
-.settings-view :deep(.v-selection-control) {
+.settings-panel h2 {
+  margin-bottom: 8px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.settings-panel :deep(h3) {
+  margin-top: 28px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.settings-panel :deep(#settings-system-interaction) {
+  /* The app bar covers the top of the scrolled area. */
+  scroll-margin-top: 88px;
+}
+.settings-panel :deep(.v-btn) {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 1rem;
+}
+.settings-panel :deep(.v-selection-control) {
   min-height: 48px;
 }
-.settings-view :deep(.v-divider) {
-  margin-block: 20px !important;
+/* The text color: any of the hand-picked colors may be too pale to see. */
+.settings-panel :deep(.v-switch__track) {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-on-surface));
+  opacity: 1;
+}
+.settings-panel :deep(.v-switch__thumb) {
+  background: rgb(var(--v-theme-on-surface));
+  box-shadow: none;
+}
+.settings-panel :deep(.v-selection-control--dirty .v-switch__track) {
+  background: rgb(var(--v-theme-on-surface));
+}
+.settings-panel :deep(.v-selection-control--dirty .v-switch__thumb) {
+  background: rgb(var(--v-theme-surface));
+}
+.settings-panel :deep(.v-label) {
+  opacity: 1;
+}
+.settings-panel :deep(.slider-line) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.settings-panel :deep(.slider-value) {
+  min-width: 64px;
+  font-weight: 700;
+  text-align: right;
+}
+@media (max-width: 959px) {
+  .settings-view {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+  .settings-nav {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .settings-nav-item {
+    min-height: 48px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .settings-panel {
+    padding: 16px;
+  }
 }
 </style>

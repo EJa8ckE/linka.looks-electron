@@ -9,7 +9,7 @@ import "vuetify/styles";
 import { PageWatcher } from "@linkasu/tobii-electron/renderer";
 import EyeTypingView from "../views/EyeTypingView.vue";
 import { watchGazeGeometry } from "../utils/watchGazeGeometry";
-import { DEFAULT_COLORS } from "../plugins/visualDefaults";
+import { CALM_COLORS } from "../plugins/visualDefaults";
 
 const settings = window.typingBridge.settings();
 const pinia = createPinia();
@@ -40,7 +40,7 @@ app
   .use(
     createVuetify({
       components: { VApp, VIcon },
-      theme: { themes: { light: { colors: DEFAULT_COLORS } } }
+      theme: { themes: { light: { colors: CALM_COLORS } } }
     })
   );
 app.mount("#app");

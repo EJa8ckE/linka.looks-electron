@@ -1,5 +1,6 @@
 <template>
-  <div class="category-grid">
+  <!-- Three groups share the width, so a card is three times narrower than its column count says. -->
+  <div class="category-grid" :style="cardShape(columns * 3, rows)">
     <section v-for="group in groups" :key="group.id" :aria-label="group.title">
       <h2>{{ group.title }}</h2>
       <div
@@ -53,6 +54,7 @@ import type { Card } from "@/common/interfaces/ConfigFile";
 import { getCategoryPortion, type CategoryAttempt } from "@/frontend/utils/setGameLogic";
 import EyeButton from "@/frontend/components/EyeButton.vue";
 import SetGridButton from "@/frontend/components/SetGridButton.vue";
+import { cardShape } from "@/frontend/utils/cardShape";
 
 const props = defineProps<{
   attempt: CategoryAttempt;

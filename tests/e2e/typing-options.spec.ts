@@ -10,6 +10,7 @@ import {
 } from "./helpers";
 import { createProcessCensusTracker, windowsProcessCensusCommand } from "./process-census.cjs";
 import { assertElectronDesktopAllowed } from "../../scripts/ci/electron-test-permission.cjs";
+import { pickMore } from "./typingKeys";
 
 for (const cycles of [2, 50]) {
   test(`eye typing route preserves the main BrowserWindow on enter, back and reenter (${cycles} cycles)`, async () => {
@@ -258,8 +259,7 @@ for (const layout of ["A", "B", "C", "invalid-old-layout"]) {
       ]) {
         await page.setViewportSize({ width, height });
         for (const language of ["ru", "en"]) {
-          if (language === "en")
-            await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+          if (language === "en") await pickMore(page, "RU → EN");
           await expect(page.locator(".keys button")).toHaveCount(language === "ru" ? 33 : 26);
           const keyboard = (await page.locator(".typing").boundingBox())!;
           expect(keyboard.height).toBeLessThanOrEqual(height - 40);
@@ -288,7 +288,7 @@ for (const layout of ["A", "B", "C", "invalid-old-layout"]) {
                 Math.min(...buttons.map((b) => b.getBoundingClientRect().height))
               )
           ).toBeGreaterThanOrEqual(
-            (keyboard.height - Math.max(96, Math.min(180, keyboard.height / 6)) - 40) / 4 - 0.1
+            (keyboard.height - Math.max(96, Math.min(180, keyboard.height / 6)) - 46) / 5 - 0.1
           );
           const space = await page
             .getByRole("button", { name: "Пробел", exact: true })
@@ -357,7 +357,7 @@ for (const layout of ["A", "B", "C", "invalid-old-layout"]) {
             path: test.info().outputPath(`${layout}-${language}-${width}x${height}.png`)
           });
         }
-        await page.getByRole("button", { name: "EN → RU", exact: true }).click();
+        await pickMore(page, "EN → RU");
       }
       writeFileSync(test.info().outputPath("geometry.json"), JSON.stringify(measurements, null, 2));
       await page.getByRole("button", { name: "я", exact: true }).click();

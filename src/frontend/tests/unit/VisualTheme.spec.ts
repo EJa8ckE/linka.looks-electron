@@ -1,4 +1,6 @@
-import { DEFAULT_COLORS } from "@/frontend/plugins/visualDefaults";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { BASE_COLORS, CALM_COLORS, COLOR_SCHEMES } from "@/frontend/plugins/visualDefaults";
 
 function luminance(hex: string) {
   const rgb = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
@@ -18,10 +20,38 @@ function contrast(first: string, second: string) {
 
 describe("calm visual defaults", () => {
   it("keeps text and functional boundaries readable on the standard surfaces", () => {
-    expect(contrast(DEFAULT_COLORS.primary, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(CALM_COLORS.primary, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#243431", "#F6F7F4")).toBeGreaterThanOrEqual(4.5);
     expect(contrast("#536761", "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(DEFAULT_COLORS.secondary, "#FFFFFF")).toBeGreaterThanOrEqual(3);
-    expect(contrast(DEFAULT_COLORS.secondary, "#F6F7F4")).toBeGreaterThanOrEqual(3);
+    expect(contrast(CALM_COLORS.secondary, "#FFFFFF")).toBeGreaterThanOrEqual(3);
+    expect(contrast(CALM_COLORS.secondary, "#F6F7F4")).toBeGreaterThanOrEqual(3);
   });
+
+  const css = readFileSync(resolve("src/frontend/styles/meadow.css"), "utf8");
+
+  it.each(COLOR_SCHEMES.filter((scheme) => scheme.appearance !== "neutral"))(
+    "keeps the palette readable on every surface it paints: $title",
+    ({ appearance, colors }) => {
+      const base = BASE_COLORS[appearance];
+      const { surface, background, "on-surface": text } = base;
+      const block = css.split(`:root[data-appearance="${appearance}"] {`)[1].split("}")[0];
+      const variable = (name: string) =>
+        block.match(new RegExp(`--linka-${name}: (#[0-9a-f]{6});`))![1].toUpperCase();
+      expect([variable("canvas"), variable("surface"), variable("text")]).toEqual([
+        background,
+        surface,
+        text
+      ]);
+      for (const fill of [surface, background, colors.accent]) {
+        expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(variable("muted"), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const fill of [surface, background]) {
+        expect(contrast(colors.primary, fill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(colors.secondary, fill)).toBeGreaterThanOrEqual(3);
+        for (const role of ["error", "success", "warning", "info"])
+          expect(contrast(base[role], fill), role).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  );
 });

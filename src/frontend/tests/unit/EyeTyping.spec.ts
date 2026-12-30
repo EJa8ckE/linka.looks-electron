@@ -3,15 +3,19 @@ import { EyeTyping } from "@/frontend/utils/eyeTyping";
 
 describe("eye typing edits", () => {
   for (const language of ["ru", "en"] as const) {
-    it(`offers only digits, * and № in the ${language} numpad and undoes their insertion`, () => {
+    it(`offers digits and signs together in ${language} and undoes their insertion`, () => {
       const model = new EyeTyping({ text: "а🙂b", caret: 2 });
       model.language = language;
-      model.show("numbers");
-      expect(model.rows.map((row) => row.join(""))).toEqual(["123*", "456№", "7890"]);
+      model.show("symbols");
+      expect(model.rows.map((row) => row.join(""))).toEqual([
+        "1234567890№",
+        '.,!?;:—-()"',
+        "'«»/@#%+*=\n"
+      ]);
       model.insert("*");
       model.insert("№");
       expect(model.draft).toEqual({ text: "а🙂*№b", caret: 4 });
-      for (const screen of ["symbols", "cursor", "letters", "numbers"] as const) {
+      for (const screen of ["more", "letters", "symbols"] as const) {
         model.show(screen);
         expect(model.draft).toEqual({ text: "а🙂*№b", caret: 4 });
       }
@@ -56,15 +60,13 @@ describe("eye typing edits", () => {
 
   it("keeps numbers and signs selected while typing and preserves caret across screens", () => {
     const model = new EyeTyping({ text: "аб", caret: 1 });
-    for (const screen of ["numbers", "symbols", "cursor", "letters"] as const) {
+    for (const screen of ["symbols", "more", "letters"] as const) {
       model.show(screen);
       expect(model.draft.caret).toBe(1);
       expect(model.draft.text).toBe("аб");
     }
-    model.show("numbers");
-    model.insert("1");
-    expect(model.screen).toBe("numbers");
     model.show("symbols");
+    model.insert("1");
     model.insert("!");
     expect(model.screen).toBe("symbols");
     expect(model.draft.text).toBe("а1!б");
@@ -73,9 +75,9 @@ describe("eye typing edits", () => {
   it("offers all RU/EN letters and does not predict in EN", () => {
     const model = new EyeTyping();
     expect(model.rows.map((row) => row.join(""))).toEqual([
-      "ёйцукенгшщзхъ",
+      "йцукенгшщзх",
       "фывапролджэ",
-      "ячсмитьбю"
+      "ячсмитьбюъё"
     ]);
     expect(new Set(model.alphabet).size).toBe(33);
     model.language = "en";
@@ -84,8 +86,28 @@ describe("eye typing edits", () => {
     model.insert("hello");
     model.accept({ text: "привет ", caret: 7 });
     expect(model.draft.text).toBe("hello");
-    model.uppercase = true;
+    model.nextLetterCase();
     expect(model.alphabet[0]).toBe("Q");
+  });
+
+  it("makes one letter capital, then all letters, then none", () => {
+    const model = new EyeTyping();
+    model.nextLetterCase();
+    expect(model.letterCase).toBe("once");
+    model.insert("1");
+    expect(model.alphabet[0]).toBe("Й");
+    model.insert("А");
+    expect(model.letterCase).toBe("lower");
+    expect(model.alphabet[0]).toBe("й");
+    model.nextLetterCase();
+    model.nextLetterCase();
+    model.insert("Б");
+    expect(model.letterCase).toBe("upper");
+    model.nextLetterCase();
+    expect(model.letterCase).toBe("lower");
+    model.nextLetterCase();
+    model.accept({ text: "1АБ слово ", caret: 10 });
+    expect(model.letterCase).toBe("lower");
   });
 
   it("deletes the previous word and trailing spaces atomically, preserving suffix and Unicode", () => {

@@ -32,6 +32,7 @@ const stubs = {
   "v-icon": Slot,
   "v-text-field": true,
   "v-select": true,
+  "v-btn-toggle": true,
   "v-form": Slot,
   "v-slider": true,
   EyeButton: true
@@ -66,12 +67,29 @@ describe("settings visual audit behavior", () => {
       button: { borders: 0 }
     });
     const wrapper = mount(ColorsSettings, { global: { plugins: [pinia], stubs } });
+    const scheme = (title: string) =>
+      wrapper.findAll(".schemes button").find((button) => button.text() === title)!;
+    const pressed = () =>
+      wrapper.findAll('.schemes button[aria-pressed="true"]').map((button) => button.text());
+    expect(pressed()).toEqual([]);
     expect(store.colors.primary).toBe("#112233");
     expect(store.button.borders).toBe(0);
-    await wrapper.findAll("button")[1].trigger("click");
+    await scheme("Чёрно-белая").trigger("click");
+    expect(store.appearance).toBe("neutral");
     expect(store.colors.secondary).toBe("#000000");
     expect(store.button.borders).toBe(1);
-    await wrapper.findAll("button")[0].trigger("click");
+    await scheme("Солнечный луг").trigger("click");
+    expect(pressed()).toEqual(["Солнечный луг"]);
+    expect(store.appearance).toBe("meadow");
+    expect(store.colors).toEqual({ primary: "#24633B", accent: "#E0EBCC", secondary: "#3E7443" });
+    await scheme("Утреннее небо").trigger("click");
+    expect(pressed()).toEqual(["Утреннее небо"]);
+    expect(store.appearance).toBe("sky");
+    store.updateColors({ primary: "#112233" });
+    await wrapper.vm.$nextTick();
+    expect(pressed()).toEqual([]);
+    await scheme("Спокойная").trigger("click");
+    expect(store.appearance).toBe("neutral");
     expect(store.colors).toEqual({
       primary: "#197377",
       accent: "#E2EEEA",

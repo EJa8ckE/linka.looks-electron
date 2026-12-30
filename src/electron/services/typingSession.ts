@@ -5,7 +5,10 @@ export class TypingSession {
   private pending?: { id: number; controller: AbortController };
   private latest = 0;
 
-  constructor(private readonly predictor: Predictor) {}
+  constructor(
+    private readonly predictor: Predictor,
+    private readonly limit = 5
+  ) {}
 
   cancel(id?: number) {
     if (id === undefined || this.pending?.id === id) this.pending?.controller.abort();
@@ -42,7 +45,7 @@ export class TypingSession {
             }
           ];
         })
-        .slice(0, 3);
+        .slice(0, this.limit);
     } finally {
       if (this.pending?.id === id) this.pending = undefined;
     }

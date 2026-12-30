@@ -87,3 +87,11 @@ GPL и SDK раскрыто владельцу, который 30 октября
 лицензионной совместимости. Исходные архивы релиза не объявляются полным
 corresponding source для proprietary Tobii. SDK требует x86/VC110 runtime;
 physical Tobii/calibration/gaze, полный SDK runtime и installer-update NOT VERIFIED.
+
+## Оформление «Солнечный луг»
+
+- Палитра и фон `src/frontend/assets/meadow.jpg` взяты из «Линка. играй»
+  (https://github.com/linkasu/linka.plays-electron, GPL-3.0-or-later для собственного кода).
+  По документации этого проекта, фон создан генератором изображений.
+- Шрифт Nunito: Copyright 2014 The Nunito Project Authors, SIL Open Font License 1.1.
+  Полный текст: `public/assets/fonts/nunito/OFL.txt`.

@@ -1,0 +1,174 @@
+/* Sunny Meadow from linkasu/linka.plays-electron and the palettes that share its shapes.
+   Every rule needs a data-appearance condition: the neutral look must stay untouched. */
+@font-face {
+  font-family: "Nunito";
+  src: url("../assets/fonts/nunito/Nunito-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: block;
+}
+
+:root[data-appearance="meadow"] {
+  --linka-canvas: #eaf7de;
+  --linka-surface: #fffbed;
+  --linka-text: #153d29;
+  --linka-muted: #3f5f4b;
+  --linka-border: #bcd4a6;
+}
+
+:root[data-appearance="mist"] {
+  --linka-canvas: #f4f8ef;
+  --linka-surface: #fffffc;
+  --linka-text: #24402f;
+  --linka-muted: #4a6353;
+  --linka-border: #cbdcc5;
+}
+
+:root[data-appearance="sky"] {
+  --linka-canvas: #eef5fa;
+  --linka-surface: #ffffff;
+  --linka-text: #1d3448;
+  --linka-muted: #48637a;
+  --linka-border: #c2d6e6;
+}
+
+:root[data-appearance="sand"] {
+  --linka-canvas: #f8f2e7;
+  --linka-surface: #fffdf8;
+  --linka-text: #3f3020;
+  --linka-muted: #66533e;
+  --linka-border: #e0d0b6;
+}
+
+:root[data-appearance="lavender"] {
+  --linka-canvas: #f4f1fa;
+  --linka-surface: #ffffff;
+  --linka-text: #2e2847;
+  --linka-muted: #585073;
+  --linka-border: #d3cce8;
+}
+
+:root[data-appearance="rose"] {
+  --linka-canvas: #fbf2ef;
+  --linka-surface: #fffefd;
+  --linka-text: #452b28;
+  --linka-muted: #6f504c;
+  --linka-border: #ebcfc8;
+}
+
+:root:not([data-appearance="neutral"]) {
+  font-family:
+    "Nunito",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+
+:root:not([data-appearance="neutral"])
+  .v-application
+  :is(.v-card-title, .v-toolbar-title, [class*="text-"]) {
+  font-family: inherit !important;
+}
+
+:root:not([data-appearance="neutral"]) .v-btn {
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root:not([data-appearance="neutral"]) .v-btn:not(.v-btn--icon),
+:root:not([data-appearance="neutral"]) .v-card {
+  /* Vuetify sets its own radius and border colors with !important utilities. */
+  border-radius: 16px !important;
+}
+
+:root:not([data-appearance="neutral"]) :is(.v-card, .v-app-bar) {
+  border-color: var(--linka-border) !important;
+}
+
+/* The transparent border is the visible gap. The button keeps its outer size, and that size is
+   the gaze zone, so neighbouring zones still touch. The outline is an inner shadow. */
+:root:not([data-appearance="neutral"]) .eyebtn:not(.card) {
+  --card-outline: rgb(var(--v-theme-secondary));
+  border: var(--card-gap, 3px) solid transparent !important;
+  border-radius: calc(var(--card-radius, 16px) + var(--card-gap, 3px));
+  background-clip: padding-box !important;
+  box-shadow: inset 0 0 0 var(--card-line, 1px) var(--card-outline);
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn.space:not(.card) {
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+}
+
+:root:not([data-appearance="neutral"])
+  .eyebtn:not(.card):is([aria-pressed="true"], .gaze-pause--paused) {
+  box-shadow: inset 0 0 0 3px rgb(var(--v-theme-primary));
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn.mergedCard:not(.card) {
+  box-shadow: inset 0 0 0 4px rgb(var(--v-theme-primary));
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn.pendingMatch:not(.card) {
+  box-shadow: none;
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn.nonValid:not(.card) {
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-error));
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn.isInside:not(.card) {
+  box-shadow: inset 0 0 0 4px rgb(var(--v-theme-primary));
+}
+
+/* The selection outline covers the first 4px. */
+:root:not([data-appearance="neutral"]) .eyebtn.isInside:not(.card):is(.active, .category-selected) {
+  box-shadow: inset 0 0 0 7px rgb(var(--v-theme-primary));
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn:not(.card):is(.active, .category-selected) {
+  outline-offset: calc(-4px - var(--card-gap, 3px));
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn.selected:not(.card) {
+  outline-offset: calc(-5px - var(--card-gap, 3px));
+}
+
+/* A separate layer: the outline stays free for the keyboard focus. */
+:root:not([data-appearance="neutral"]) .eyebtn.pendingMatch:not(.card)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px dashed rgb(var(--v-theme-primary));
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+:root:not([data-appearance="neutral"]) .eyebtn:not(.card):focus-visible {
+  outline-offset: calc(-3px - var(--card-gap, 3px));
+}
+
+/* The phrase sits inside its field and leaves room for the outline and the 4px gaze frame. */
+:root:not([data-appearance="neutral"]) .output-block .output-text {
+  width: calc(100% - 12px);
+  height: calc(100% - 8px);
+  margin: 4px 8px 4px 4px;
+}
+
+:root:not([data-appearance="neutral"]) .output-text .eyebtn.card {
+  background: transparent !important;
+}
+
+:root:not([data-appearance="neutral"]) .typing {
+  --card-gap: 2px;
+  --card-radius: 10px;
+}
+
+:root:is([data-appearance="meadow"], [data-appearance="mist"]) .home-scene {
+  background: url("../assets/meadow.jpg") center / cover;
+}
+
+:root:not([data-appearance="neutral"]) .home-scene :is(.folder-heading, .folder-state) {
+  background: var(--linka-surface);
+}

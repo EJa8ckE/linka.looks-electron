@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { writeFileSync } from "node:fs";
+import { pickMore } from "./typingKeys";
 
 for (const [width, height] of [
   [1024, 600],
@@ -56,8 +57,7 @@ for (const [width, height] of [
       ] as const) {
         await page.goto(`/typing.html?text=${encodeURIComponent(text)}&caret=${caret}`);
         await expect(page.locator(".draft")).toBeVisible();
-        if (language === "en")
-          await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+        if (language === "en") await pickMore(page, "RU → EN");
         const geometry = await page.locator(".draft").evaluate((output) => {
           const marker = output.querySelector<HTMLElement>(".caret")!;
           const before = marker.previousElementSibling!;

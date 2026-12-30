@@ -239,8 +239,7 @@ for (const mode of modes) {
     let app = await launchTestElectron(context);
     try {
       let window = await firstTestWindow(app);
-      await window.goto(`${devServerUrl}/#/settings`);
-      await window.getByText("Перелистывание и выход из набора", { exact: true }).click();
+      await window.goto(`${devServerUrl}/#/settings?section=viewing`);
       const select = window.getByRole("combobox", { name: "Способ перелистывания" });
       await select.press("Enter");
       for (const option of modes) {
@@ -256,8 +255,7 @@ for (const mode of modes) {
       await app.close();
       app = await launchTestElectron(context);
       window = await firstTestWindow(app);
-      await window.goto(`${devServerUrl}/#/settings`);
-      await window.getByText("Перелистывание и выход из набора", { exact: true }).click();
+      await window.goto(`${devServerUrl}/#/settings?section=viewing`);
       await expect(window.getByRole("combobox", { name: "Способ перелистывания" })).toHaveValue(
         mode.label
       );
@@ -324,8 +322,7 @@ for (const value of [undefined, "mouseOnly", "mouseAndEyes"]) {
     const app = await launchTestElectron(context);
     try {
       const window = await firstTestWindow(app);
-      await window.goto(`${devServerUrl}/#/settings`);
-      await window.getByText("Перелистывание и выход из набора", { exact: true }).click();
+      await window.goto(`${devServerUrl}/#/settings?section=viewing`);
       await expect(window.getByRole("combobox", { name: "Способ перелистывания" })).toHaveValue(
         value === "mouseOnly" ? "Только мышь" : "Мышь и глаза"
       );

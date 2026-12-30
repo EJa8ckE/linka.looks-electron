@@ -14,6 +14,18 @@ type Bounds = { x: number; y: number; width: number; height: number };
 type TargetMap = { id: string; bounds: Bounds[] };
 
 async function gazeClick(app: ElectronApplication, page: Page, label: string) {
+  // Suggestions arrive on their own and replace the target list; a click for the old list is ignored.
+  const targetsId = () =>
+    app.evaluate(
+      () => (globalThis as typeof globalThis & { outputTargets?: TargetMap }).outputTargets?.id
+    );
+  await expect
+    .poll(async () => {
+      const id = await targetsId();
+      await page.waitForTimeout(300);
+      return id !== undefined && id === (await targetsId());
+    })
+    .toBe(true);
   const bounds = await page.getByRole("button", { name: label, exact: true }).boundingBox();
   await app.evaluate(({ BrowserWindow }, bounds) => {
     const targets = (globalThis as typeof globalThis & { outputTargets?: TargetMap }).outputTargets;
@@ -125,19 +137,30 @@ test("output position: legacy/new sets, typing state, gaze geometry and restart"
         location.hash = path;
       }, path);
     };
+    // The settings hold the only control: neither sets nor the keyboard show a key for it.
+    const choosePosition = async (position: "top" | "bottom") => {
+      await navigate("/settings?section=viewing");
+      const choice = page
+        .getByRole("group", { name: "Положение строки вывода" })
+        .getByRole("button", { name: position === "top" ? "Сверху" : "Снизу", exact: true });
+      await choice.click();
+      await expect(choice).toHaveAttribute("aria-pressed", "true");
+      // The press ripple covers the button for a moment.
+      await expect(choice.locator(".v-ripple__animation")).toHaveCount(0);
+      await page.screenshot({
+        animations: "disabled",
+        path: test.info().outputPath(`settings-${position}.png`)
+      });
+    };
     for (const file of ["old.linka", "new.linka"]) {
-      await navigate(`/set/§${file}`);
-      await expect(page.locator(".output-line")).toBeVisible();
-      await page.locator(".grid button").filter({ hasText: "А" }).first().click();
       const message = page.locator(".output-text .text");
-      await expect(message).toContainText("А");
-      for (const position of ["top", "bottom", "top", "bottom"]) {
-        const toggle = page.getByRole("button", { name: /^Строка вывода:/ });
-        if (
-          (await toggle.getAttribute("aria-label")) !==
-          `Строка вывода: ${position === "top" ? "Сверху" : "Снизу"}`
-        )
-          await toggle.click();
+      for (const position of ["top", "bottom", "top", "bottom"] as const) {
+        await choosePosition(position);
+        await navigate(`/set/§${file}`);
+        await expect(page.locator(".output-line")).toBeVisible();
+        await expect(page.getByRole("button", { name: /^Строка вывода/ })).toHaveCount(0);
+        await page.locator(".grid button").filter({ hasText: "А" }).first().click();
+        await expect(message).toContainText("А");
         for (const size of [
           { width: 800, height: 600 },
           { width: 1280, height: 720 },
@@ -171,25 +194,29 @@ test("output position: legacy/new sets, typing state, gaze geometry and restart"
       ).toBeDisabled();
       await page.getByRole("button", { name: "Возобновить управление", exact: true }).click();
       await page.getByRole("button", { name: "Очистить сообщение", exact: true }).click();
-      await page.getByRole("button", { name: "Строка вывода: Снизу", exact: true }).click();
       await page.getByRole("button", { name: "Вернуть сообщение", exact: true }).click();
       await expect(message).toContainText("А");
-      await page.getByRole("button", { name: "Строка вывода: Сверху", exact: true }).click();
       await page.getByRole("button", { name: "Убрать последнее", exact: true }).click();
       await expect(message).not.toContainText("А");
       await page.getByRole("button", { name: "Скрыть строку вывода", exact: true }).click();
       await expect(page.locator(".output-line")).toHaveCount(0);
       await page.getByRole("button", { name: "Показать строку вывода", exact: true }).click();
     }
+    const openTypingWith = async (position: "top" | "bottom") => {
+      await choosePosition(position);
+      await navigate("/eye-typing");
+      await expect(draft).toBeVisible();
+      await page.getByRole("button", { name: "Ещё", exact: true }).click();
+    };
     await navigate("/eye-typing");
     const draft = page.getByRole("textbox", { name: "Черновик" });
     await expect(draft).toBeVisible();
     await page.getByRole("button", { name: "а", exact: true }).click();
     await page.getByRole("button", { name: "б", exact: true }).click();
-    await page.getByRole("button", { name: "Курсор", exact: true }).click();
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
     await page.getByRole("button", { name: "В начало", exact: true }).click();
-    for (const label of ["Снизу", "Сверху", "Снизу"]) {
-      await page.getByRole("button", { name: `Строка вывода: ${label}`, exact: true }).click();
+    for (const position of ["top", "bottom", "top"] as const) {
+      await openTypingWith(position);
       await expect(draft).toHaveText("аб");
       for (const size of [
         { width: 800, height: 600 },
@@ -203,12 +230,12 @@ test("output position: legacy/new sets, typing state, gaze geometry and restart"
         expect(
           output &&
             keys &&
-            (label === "Снизу"
+            (position === "top"
               ? output.y + output.height <= keys.y + 1
               : keys.y + keys.height <= output.y + 1)
         ).toBeTruthy();
         await page.screenshot({
-          path: test.info().outputPath(`typing-after-${label}-${size.width}.png`)
+          path: test.info().outputPath(`typing-${position}-${size.width}.png`)
         });
       }
     }
@@ -217,9 +244,12 @@ test("output position: legacy/new sets, typing state, gaze geometry and restart"
     await expect(draft).toHaveText("ваб");
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
     await expect(draft).toHaveText("аб");
-    await page.getByRole("button", { name: "Отменить", exact: true }).click();
+    // Undo history ends when the screen is left, so the last letter goes by itself.
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
+    await page.getByRole("button", { name: "В конец", exact: true }).click();
+    await page.getByRole("button", { name: "Убрать символ", exact: true }).click();
     await expect(draft).toHaveText("а");
-    await page.getByRole("button", { name: "Строка вывода: Сверху", exact: true }).click();
+    await openTypingWith("bottom");
     await checkGeometry(app, page);
     const speech = page.waitForRequest("https://tts.linka.su/**");
     await gazeClick(app, page, "Озвучить всё");

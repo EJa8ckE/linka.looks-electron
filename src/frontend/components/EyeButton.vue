@@ -14,7 +14,8 @@
     :style="{
       background: color ? `rgb(var(--v-theme-${color}))` : undefined,
       color: color ? `rgb(var(--v-theme-on-${color}))` : undefined,
-      borderWidth
+      borderWidth,
+      '--card-line': borderWidth
     }"
     :disabled="preview ? undefined : nativeDisabled"
     @click.capture="guardMouseClick"

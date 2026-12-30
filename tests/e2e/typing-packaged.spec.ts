@@ -8,6 +8,7 @@ import {
   mockExternalServices,
   withTestBubbleCleanup
 } from "./helpers";
+import { pickMore } from "./typingKeys";
 
 test("main-window keyboard uses the real sidecar, denies foreign senders and persists", async () => {
   test.skip(
@@ -175,7 +176,7 @@ test("main-window keyboard uses the real sidecar, denies foreign senders and per
     await expect(page.getByRole("textbox")).toHaveText("");
     await expect(suggestions.first()).toBeDisabled();
     await page.getByRole("button", { name: "Отменить", exact: true }).click();
-    await page.getByRole("button", { name: "Курсор", exact: true }).click();
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
     await page.getByRole("button", { name: "В начало", exact: true }).click();
     await expect(suggestions.first()).toBeDisabled();
     for (let i = 0; i < original.caret; i++)
@@ -196,20 +197,20 @@ test("main-window keyboard uses the real sidecar, denies foreign senders and per
     ).toBe(original.text);
     expect(await page.locator(".caret").evaluate((el) => el.getBoundingClientRect().width)).toBe(0);
     await page.screenshot({ path: test.info().outputPath("context-preserved.png") });
-    await page.getByRole("button", { name: "Цифры", exact: true }).click();
+    await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
     for (const name of ["*", "№"]) await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText("😀я хо*№ суффикс😀");
     for (let i = 0; i < 2; i++)
       await page.getByRole("button", { name: "Отменить", exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText(original.text);
     await page.getByRole("button", { name: "Буквы", exact: true }).click();
-    await page.getByRole("button", { name: "RU → EN", exact: true }).click();
-    await expect(suggestions).toHaveCount(3);
+    await pickMore(page, "RU → EN");
+    await expect(suggestions).toHaveCount(5);
     await expect(suggestions.first()).toBeDisabled();
     await expect(page.locator('[aria-label="Клавиши"] button')).toHaveCount(26);
     await expect(page.getByRole("button", { name: "z", exact: true })).toBeVisible();
     await expect(page.locator('[aria-label="Сравнение прототипов"]')).toHaveCount(0);
-    await page.getByRole("button", { name: "Цифры", exact: true }).click();
+    await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
     for (const name of ["*", "№"]) await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText("😀я хо*№ суффикс😀");
     await page.getByRole("button", { name: "Буквы", exact: true }).click();
@@ -236,14 +237,14 @@ test("main-window keyboard uses the real sidecar, denies foreign senders and per
     const ru = "йцукенгшщзхъфывапролджэячсмитьбюё";
     for (const name of ru) await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText(ru);
-    await page.getByRole("button", { name: "RU → EN", exact: true }).click();
+    await pickMore(page, "RU → EN");
     const en = "qwertyuiopasdfghjklzxcvbnm";
     for (const name of en) await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("textbox")).toHaveText(ru + en);
-    await page.getByRole("button", { name: "Цифры", exact: true }).click();
-    for (const name of "123*456№7890")
+    await page.getByRole("button", { name: "Цифры и знаки", exact: true }).click();
+    for (const name of "1234567890№*")
       await page.getByRole("button", { name, exact: true }).click();
-    await expect(page.getByRole("textbox")).toHaveText(ru + en + "123*456№7890");
+    await expect(page.getByRole("textbox")).toHaveText(ru + en + "1234567890№*");
   } finally {
     await app.close();
     cleanupE2EContext(context);

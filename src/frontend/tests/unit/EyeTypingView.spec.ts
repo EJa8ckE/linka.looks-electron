@@ -6,6 +6,7 @@ import { createRouter, createMemoryHistory } from "vue-router";
 import EyeTypingView from "@/frontend/views/EyeTypingView.vue";
 import { eStore } from "@/frontend/store/eStore";
 import { loadTypingDraft, saveTypingDraft } from "@/frontend/services/typingDraft";
+import { loadPersonalWords } from "@/frontend/services/personalWords";
 import type { TypingPredictor } from "@/frontend/services/typingPredictor";
 import type { TypingEdit } from "@/common/typing";
 import { resolve } from "node:path";
@@ -24,7 +25,10 @@ const suggestion = (word: string): TypingEdit => ({
   draft: { text: word + " ", caret: Array.from(word).length + 1 }
 });
 
-const tts = vi.hoisted(() => ({ playText: vi.fn(async () => {}), stop: vi.fn() }));
+const tts = vi.hoisted(() => ({
+  playText: vi.fn(async (): Promise<string> => "completed"),
+  stop: vi.fn()
+}));
 vi.mock("@/frontend/utils/TTS", () => ({ TTS: { instance: tts } }));
 
 const wrappers: VueWrapper[] = [];
@@ -78,18 +82,25 @@ async function click(wrapper: VueWrapper, label: string) {
   await flushPromises();
 }
 
+async function pickMore(wrapper: VueWrapper, label: string) {
+  await click(wrapper, "Ещё");
+  await click(wrapper, label);
+}
+
 describe("eye typing UI", () => {
   it("moves output without replacing the draft, caret or undo history", async () => {
     saveTypingDraft({ text: "привет", caret: 3 });
-    const { wrapper } = await setup({ suggest: async () => [] });
+    const { wrapper, store } = await setup({ suggest: async () => [] });
     const output = wrapper.get('[aria-label="Черновик"]').element;
     await click(wrapper, "а");
     for (let i = 0; i < 3; i++) {
-      await click(wrapper, "Строка вывода: Сверху");
+      store.updateUI({ outputPosition: "bottom" });
+      await flushPromises();
       expect(wrapper.classes()).toContain("output-bottom");
       expect(wrapper.get('[aria-label="Черновик"]').element).toBe(output);
       expect(loadTypingDraft()).toEqual({ text: "приавет", caret: 4 });
-      await click(wrapper, "Строка вывода: Снизу");
+      store.updateUI({ outputPosition: "top" });
+      await flushPromises();
     }
     await click(wrapper, "Отменить");
     expect(loadTypingDraft()).toEqual({ text: "привет", caret: 3 });
@@ -125,7 +136,7 @@ describe("eye typing UI", () => {
         ({ wrapper } = await setup());
         const view = wrapper;
         await vi.waitFor(() => expect(view.find('[aria-label="хочу"]').exists()).toBe(true));
-        await click(view, "Курсор");
+        await click(view, "Ещё");
         await click(view, "хочу");
         expect(loadTypingDraft()).toEqual({
           text: "😀 я хочу хвост!",
@@ -158,13 +169,13 @@ describe("eye typing UI", () => {
         new Promise((resolve) => pending.push({ resolve, signal }));
       const { wrapper } = await setup({ suggest });
       if (change.startsWith("cursor")) {
-        await click(wrapper, "Курсор");
+        await click(wrapper, "Ещё");
         await click(wrapper, "Символ влево");
         if (change.endsWith("ABA")) await click(wrapper, "Символ вправо");
       } else if (change.startsWith("text")) {
         await click(wrapper, "а");
         if (change.endsWith("ABA")) await click(wrapper, "Отменить");
-      } else await click(wrapper, "RU → EN");
+      } else await pickMore(wrapper, "RU → EN");
       expect(pending[0].signal.aborted).toBe(true);
       const current = loadTypingDraft();
       const edit = { word: "хочу", draft: { text: "я хочу!", caret: 6 } };
@@ -187,7 +198,7 @@ describe("eye typing UI", () => {
   it("keeps space and editing available on the cursor screen with the same draft semantics", async () => {
     saveTypingDraft({ text: "hello world", caret: 5 });
     const { wrapper } = await setup();
-    await click(wrapper, "Курсор");
+    await click(wrapper, "Ещё");
     await click(wrapper, "Убрать символ");
     expect(loadTypingDraft()).toEqual({ text: "hell world", caret: 4 });
     await click(wrapper, "Отменить");
@@ -216,7 +227,7 @@ describe("eye typing UI", () => {
     let rejectSpeech: (reason: Error) => void = () => {};
     tts.playText.mockImplementationOnce(
       () =>
-        new Promise<void>((_, reject) => {
+        new Promise<string>((_, reject) => {
           rejectSpeech = reject;
         })
     );
@@ -253,9 +264,9 @@ describe("eye typing UI", () => {
     await click(wrapper, "Отменить");
     const restored = suggest.mock.calls.at(-1)![1];
     expect(restored).not.toBe(initial);
-    await click(wrapper, "RU → EN");
+    await pickMore(wrapper, "RU → EN");
     expect(restored.aborted).toBe(true);
-    await click(wrapper, "EN → RU");
+    await pickMore(wrapper, "EN → RU");
     const last = suggest.mock.calls.at(-1)![1];
     wrapper.unmount();
     expect(last.aborted).toBe(true);
@@ -294,9 +305,9 @@ describe("eye typing UI", () => {
     try {
       await gaze("а");
       await gaze("а");
-      await gaze("Цифры");
+      await gaze("Цифры и знаки");
       await gaze("1");
-      await gaze("Курсор");
+      await gaze("Ещё");
       await gaze("В начало");
       await gaze("Буквы");
       await gaze("б");
@@ -314,15 +325,14 @@ describe("eye typing UI", () => {
   it("types numbers and signs repeatedly, returns to letters and navigates without losing text", async () => {
     const { wrapper } = await setup();
     await click(wrapper, "а");
-    await click(wrapper, "Цифры");
+    await click(wrapper, "Цифры и знаки");
     await click(wrapper, "1");
     await click(wrapper, "2");
     expect(wrapper.find('[aria-label="1"]').exists()).toBe(true);
-    await click(wrapper, "Знаки");
     await click(wrapper, "!");
     await click(wrapper, "?");
     expect(loadTypingDraft()).toEqual({ text: "а12!?", caret: 5 });
-    await click(wrapper, "Курсор");
+    await click(wrapper, "Ещё");
     expect(wrapper.find('[aria-label="Клавиши"]').exists()).toBe(false);
     await click(wrapper, "В начало");
     await click(wrapper, "Символ вправо");
@@ -351,15 +361,33 @@ describe("eye typing UI", () => {
     expect(loadTypingDraft()).toEqual({ text: "при", caret: 3 });
   });
 
+  it("offers up to five distinct words and keeps empty slots in place", async () => {
+    saveTypingDraft({ text: "по", caret: 2 });
+    const words = ["почему", "после", "почему", "пожалуйста", "пока", "под", "пойдём"];
+    const { wrapper } = await setup({ suggest: async () => words.map(suggestion) });
+    const slots = () =>
+      wrapper
+        .get('[aria-label="Подсказки слов"]')
+        .findAll("button")
+        .map((slot) => [slot.text(), slot.attributes("disabled") === undefined]);
+    expect(slots()).toEqual(
+      ["почему", "после", "пожалуйста", "пока", "под"].map((word) => [word, true])
+    );
+    await click(wrapper, "под");
+    expect(loadTypingDraft()).toEqual({ text: "под ", caret: 4 });
+    expect(slots()).toHaveLength(5);
+    expect(slots().every(([, enabled]) => !enabled)).toBe(true);
+  });
+
   it("supports manual EN without querying the RU predictor", async () => {
     const suggest = vi.fn(async () => [suggestion("привет")]);
     const { wrapper } = await setup({ suggest });
-    await click(wrapper, "RU → EN");
+    await pickMore(wrapper, "RU → EN");
     await click(wrapper, "h");
     await click(wrapper, "i");
     expect(loadTypingDraft()).toEqual({ text: "hi", caret: 2 });
     expect(suggest).not.toHaveBeenCalled();
-    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(3);
+    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(5);
     expect(wrapper.get('[aria-label="Подсказки слов"]').text()).toContain("Нет подсказок");
     expect(wrapper.get('[aria-label="Подсказки слов"]').text()).not.toContain("EN");
   });
@@ -372,25 +400,42 @@ describe("eye typing UI", () => {
         .get('[aria-label="Клавиши"]')
         .findAll("button")
         .map((key) => key.text());
-    expect(keys().join("")).toBe("ёйцукенгшщзхъфывапролджэячсмитьбю");
-    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(3);
+    expect(keys().join("")).toBe("йцукенгшщзхфывапролджэячсмитьбюъё");
+    expect(wrapper.get('[aria-label="Подсказки слов"]').findAll("button")).toHaveLength(5);
     await click(wrapper, "я");
     expect(keys()).toHaveLength(33);
-    await click(wrapper, "RU → EN");
+    await pickMore(wrapper, "RU → EN");
     expect(keys().join("")).toBe("qwertyuiopasdfghjklzxcvbnm");
-    expect(wrapper.text()).not.toContain("Ещё");
   });
 
-  it("keeps the selected screen on language changes without paging", async () => {
+  it("returns to the letters after a language change or clearing the text", async () => {
     const { wrapper } = await setup();
     await click(wrapper, "л");
     await click(wrapper, "я");
-    await click(wrapper, "Цифры");
-    await click(wrapper, "RU → EN");
-    await click(wrapper, "1");
-    await click(wrapper, "Буквы");
+    await click(wrapper, "Цифры и знаки");
+    await pickMore(wrapper, "RU → EN");
     await click(wrapper, "a");
-    expect(loadTypingDraft().text).toBe("ля1a");
+    expect(loadTypingDraft().text).toBe("ляa");
+    await click(wrapper, "Очистить всё");
+    await click(wrapper, "b");
+    expect(loadTypingDraft().text).toBe("b");
+  });
+
+  it("types one capital letter and keeps the side column at three keys", async () => {
+    const { wrapper } = await setup();
+    const side = () =>
+      wrapper
+        .get(".modes")
+        .findAll("button")
+        .map((key) => key.attributes("aria-label"));
+    expect(side()).toEqual(["Цифры и знаки", "Большая буква", "Ещё"]);
+    await click(wrapper, "Большая буква");
+    await click(wrapper, "М");
+    await click(wrapper, "у");
+    expect(loadTypingDraft().text).toBe("Му");
+    await click(wrapper, "Ещё");
+    expect(side()[0]).toBe("Буквы");
+    expect(wrapper.find('[aria-label^="Строка вывода"]').exists()).toBe(false);
   });
 
   it("reads the whole text without changing draft and reloads caret on return", async () => {
@@ -457,9 +502,9 @@ describe("eye typing UI", () => {
     await click(wrapper, "Приостановить управление");
     await click(wrapper, "Возобновить управление");
     expect(loadTypingDraft()).toEqual({ text: "приавет", caret: 4 });
-    expect(vi.mocked(eStore.get).mock.calls.every(([key]) => key === "eyeTypingDraftV1")).toBe(
-      true
-    );
+    // The personal words are only read: nothing was spoken, so nothing is remembered.
+    const local = ["eyeTypingDraftV1", "personalWordsV1"];
+    expect(vi.mocked(eStore.get).mock.calls.every(([key]) => local.includes(key))).toBe(true);
     expect(vi.mocked(eStore.set).mock.calls.every(([key]) => key === "eyeTypingDraftV1")).toBe(
       true
     );
@@ -487,5 +532,113 @@ describe("eye typing UI", () => {
     expect(wrapper.get('[role="alert"]').text()).toContain("загрузить");
     expect(wrapper.find('[aria-label="Клавиши"]').exists()).toBe(false);
     expect(eStore.set).not.toHaveBeenCalled();
+  });
+
+  it("ends the user pause when the screen is left", async () => {
+    const { wrapper, store } = await setup();
+    await click(wrapper, "Приостановить управление");
+    expect(store.button.enabled).toBe(false);
+    wrapper.unmount();
+    expect(store.button.enabled).toBe(true);
+  });
+});
+
+describe("personal words on the keyboard", () => {
+  const words = (enabled = true) => ({
+    enabled,
+    words: ["Мурзик", "массаж", "мост"].map((word, index) => ({
+      word,
+      manual: true,
+      count: 9 - index,
+      last: 20000
+    }))
+  });
+  const shown = (wrapper: VueWrapper) =>
+    wrapper.findAll(".predictions button").map((button) => button.attributes("aria-label"));
+  afterEach(() => {
+    eStore.set("personalWordsV1", undefined);
+    tts.playText.mockReset().mockResolvedValue("completed");
+  });
+
+  it("puts two of them first, without repeats, and types the chosen one", async () => {
+    eStore.set("personalWordsV1", words());
+    saveTypingDraft({ text: "позови м", caret: 8 });
+    const suggest = async () => ["меня", "массаж", "мне", "маму", "мы"].map(suggestion);
+    const { wrapper } = await setup({ suggest });
+    expect(shown(wrapper)).toEqual(["Мурзик", "массаж", "меня", "мне", "маму"]);
+    expect(wrapper.findAll(".prediction-personal")).toHaveLength(2);
+    await click(wrapper, "Мурзик");
+    expect(loadTypingDraft()).toEqual({ text: "позови Мурзик ", caret: 14 });
+  });
+
+  it("offers them when the model fails, but not in the middle of a word", async () => {
+    eStore.set("personalWordsV1", words());
+    const suggest = async () => Promise.reject(new Error("model"));
+    saveTypingDraft({ text: "м", caret: 1 });
+    expect(shown((await setup({ suggest })).wrapper).slice(0, 2)).toEqual(["Мурзик", "массаж"]);
+    saveTypingDraft({ text: "мама", caret: 1 });
+    expect(shown((await setup({ suggest })).wrapper)).not.toContain("Мурзик");
+  });
+
+  it("counts words after a finished speech only", async () => {
+    eStore.set("personalWordsV1", { enabled: true, words: [] });
+    saveTypingDraft({ text: "планшет", caret: 7 });
+    const { wrapper } = await setup({ suggest: async () => [] });
+    tts.playText.mockRejectedValueOnce(new Error("network"));
+    await click(wrapper, "Озвучить всё");
+    await flushPromises();
+    expect(loadPersonalWords().words).toEqual([]);
+    for (const result of ["failed", "cancelled"]) {
+      tts.playText.mockResolvedValueOnce(result);
+      await click(wrapper, "Озвучить всё");
+      await flushPromises();
+      expect(loadPersonalWords().words, result).toEqual([]);
+    }
+    let finish = (_result: string) => {};
+    tts.playText.mockImplementationOnce(() => new Promise<string>((resolve) => (finish = resolve)));
+    await click(wrapper, "Озвучить всё");
+    await click(wrapper, "Стоп");
+    finish("completed");
+    await flushPromises();
+    expect(loadPersonalWords().words).toEqual([]);
+    await click(wrapper, "Озвучить всё");
+    await flushPromises();
+    expect(loadPersonalWords().words).toMatchObject([{ word: "планшет", count: 1 }]);
+  });
+
+  it("counts a phrase typed again after clearing and offers the word at once", async () => {
+    eStore.set("personalWordsV1", { enabled: true, words: [] });
+    saveTypingDraft({ text: "", caret: 0 });
+    let answer = (_words: TypingEdit[]) => {};
+    const suggest = () => new Promise<TypingEdit[]>((resolve) => (answer = resolve));
+    const { wrapper } = await setup({ suggest });
+    const say = async () => {
+      for (const letter of "дом") await click(wrapper, letter);
+      await click(wrapper, "Озвучить всё");
+      await flushPromises();
+    };
+    await say();
+    await say();
+    // "домдом" continues the spoken word, so it is a different word.
+    expect(loadPersonalWords().words.map(({ word }) => word)).toEqual(["дом", "домдом"]);
+    for (let letter = 0; letter < 6; letter++) await click(wrapper, "Убрать символ");
+    await say();
+    expect(loadPersonalWords().words[0]).toMatchObject({ word: "дом", count: 2 });
+    await click(wrapper, "Убрать символ");
+    expect(shown(wrapper)[0]).toBe("дом");
+    answer([suggestion("дома")]);
+    await flushPromises();
+    expect(shown(wrapper).slice(0, 2)).toEqual(["дом", "дома"]);
+  });
+
+  it("refreshes the suggestions of the current draft when speech teaches a word", async () => {
+    const known = { word: "планшет", manual: false, count: 1, last: 20000 };
+    eStore.set("personalWordsV1", { enabled: true, words: [known] });
+    saveTypingDraft({ text: "планшет пла", caret: 11 });
+    const { wrapper } = await setup({ suggest: async () => [suggestion("план")] });
+    expect(shown(wrapper)[0]).toBe("план");
+    await click(wrapper, "Озвучить всё");
+    await flushPromises();
+    expect(shown(wrapper).slice(0, 2)).toEqual(["планшет", "план"]);
   });
 });

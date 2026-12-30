@@ -35,26 +35,27 @@
       ><span ref="caret" class="caret" aria-label="Курсор"></span><span>{{ afterCaret }}</span>
     </div>
     <eye-button
-      class="output-position"
-      :aria-label="`Строка вывода: ${outputAtBottom ? 'Снизу' : 'Сверху'}`"
-      @click="store.updateUI({ outputPosition: outputAtBottom ? 'top' : 'bottom' })"
+      class="clear"
+      aria-label="Очистить всё"
+      :disabled="!model.draft.text"
+      @click="clearDraft"
+      ><typing-icon name="clear" /><small>Очистить</small></eye-button
     >
-      <span aria-hidden="true">{{ outputAtBottom ? "↑" : "↓" }}</span>
-      <small>Строка {{ outputAtBottom ? "снизу" : "сверху" }}</small>
-    </eye-button>
     <p v-if="error" role="alert" class="status error">{{ error }}</p>
 
     <div class="predictions" aria-label="Подсказки слов">
       <eye-button
-        v-for="index in 3"
+        v-for="index in SUGGESTION_SLOTS"
         :key="index"
         :disabled="!suggestions[index - 1]"
-        :class="{ 'prediction-empty': !suggestions[index - 1] }"
+        :class="{
+          'prediction-empty': !suggestions[index - 1],
+          'prediction-personal': suggestions[index - 1]?.personal,
+          'prediction-long': (suggestions[index - 1]?.word.length ?? 0) > 12
+        }"
         :aria-label="suggestions[index - 1]?.word ?? predictionStatus"
         @click="acceptSuggestion(suggestions[index - 1])"
-        ><template v-if="suggestions[index - 1]"
-          ><small class="slot-caption">Подсказка {{ index }}</small
-          >{{ suggestions[index - 1]?.word }}</template
+        ><template v-if="suggestions[index - 1]">{{ suggestions[index - 1]?.word }}</template
         ><template v-else
           ><span aria-hidden="true">—</span
           ><small>{{ index === 1 ? "Нет подсказок" : "Пусто" }}</small></template
@@ -64,46 +65,29 @@
 
     <nav class="modes" aria-label="Экран клавиатуры">
       <eye-button
-        aria-label="Буквы"
-        :aria-pressed="model.screen === 'letters'"
-        @click="model.show('letters')"
-        ><span aria-hidden="true">{{ model.language === "ru" ? "АБВ" : "ABC" }}</span
-        ><small>Буквы</small></eye-button
+        :aria-label="model.screen === 'letters' ? 'Цифры и знаки' : 'Буквы'"
+        @click="model.show(model.screen === 'letters' ? 'symbols' : 'letters')"
+        ><span aria-hidden="true">{{
+          model.screen === "letters" ? "123 ?!" : model.language === "ru" ? "АБВ" : "ABC"
+        }}</span
+        ><small>{{ model.screen === "letters" ? "Цифры" : "Буквы" }}</small></eye-button
       >
       <eye-button
-        :aria-label="model.language === 'ru' ? 'RU → EN' : 'EN → RU'"
-        :aria-pressed="model.language === 'en'"
-        @click="changeLanguage"
-        ><span aria-hidden="true">{{ model.language === "ru" ? "RU" : "EN" }}</span
-        ><small>Язык</small></eye-button
+        :aria-label="letterCase.label"
+        :aria-pressed="model.letterCase !== 'lower'"
+        @click="model.nextLetterCase()"
+        ><span aria-hidden="true">{{ letterCase.sign }}</span
+        ><small>{{ letterCase.caption }}</small></eye-button
       >
       <eye-button
-        aria-label="Цифры"
-        :aria-pressed="model.screen === 'numbers'"
-        @click="model.show('numbers')"
-        ><span aria-hidden="true">123</span><small>Цифры</small></eye-button
-      >
-      <eye-button
-        aria-label="Знаки"
-        :aria-pressed="model.screen === 'symbols'"
-        @click="model.show('symbols')"
-        ><span aria-hidden="true">#+=</span><small>Знаки</small></eye-button
-      >
-      <eye-button
-        aria-label="Курсор"
-        :aria-pressed="model.screen === 'cursor'"
-        @click="model.show('cursor')"
-        ><typing-icon name="cursor" /><small>Курсор</small></eye-button
-      >
-      <eye-button
-        :aria-label="model.uppercase ? 'А → а' : 'а → А'"
-        :aria-pressed="model.uppercase"
-        @click="model.uppercase = !model.uppercase"
-        ><typing-icon name="case" /><small>Регистр</small></eye-button
+        aria-label="Ещё"
+        :aria-pressed="model.screen === 'more'"
+        @click="model.show('more')"
+        ><span aria-hidden="true">•••</span><small>Ещё</small></eye-button
       >
     </nav>
 
-    <div v-if="model.screen === 'cursor'" class="navigation" aria-label="Навигация по тексту">
+    <div v-if="model.screen === 'more'" class="navigation" aria-label="Курсор и язык">
       <eye-button aria-label="В начало" @click="model.move(0)"
         ><typing-icon name="start" /><small>В начало</small></eye-button
       >
@@ -112,6 +96,13 @@
       >
       <eye-button aria-label="Символ влево" @click="model.move(model.draft.caret - 1)"
         ><typing-icon name="left" /><small>Символ влево</small></eye-button
+      >
+      <eye-button
+        class="language"
+        :aria-label="model.language === 'ru' ? 'RU → EN' : 'EN → RU'"
+        @click="changeLanguage"
+        ><span aria-hidden="true">{{ model.language === "ru" ? "RU → EN" : "EN → RU" }}</span
+        ><small>Язык</small></eye-button
       >
       <eye-button aria-label="В конец" @click="model.move(model.characters.length)"
         ><typing-icon name="end" /><small>В конец</small></eye-button
@@ -164,9 +155,6 @@
         @click="model.backspaceWord()"
         ><typing-icon name="word" /><small>Слово</small></eye-button
       >
-      <eye-button aria-label="Очистить всё" :disabled="!model.draft.text" @click="model.clear()"
-        ><typing-icon name="clear" /><small>Очистить</small></eye-button
-      >
     </div>
   </section>
   <section v-else class="typing typing-unavailable">
@@ -179,7 +167,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useLooksStore } from "@/frontend/store";
 import EyeButton from "@/frontend/components/EyeButton.vue";
@@ -192,8 +180,17 @@ import {
   releaseTypingPredictor,
   type TypingPredictor
 } from "@/frontend/services/typingPredictor";
+import {
+  learnSpoken,
+  loadPersonalWords,
+  matchPersonalWords,
+  resetSpoken,
+  type PersonalWord
+} from "@/frontend/services/personalWords";
 import { TTS } from "@/frontend/utils/TTS";
 import type { TypingEdit } from "@/common/typing";
+
+const SUGGESTION_SLOTS = 5;
 
 const props = defineProps<{ predictor?: TypingPredictor; exit?: () => void }>();
 const router = useRouter();
@@ -208,9 +205,32 @@ try {
 } catch {
   error.value = "Не удалось загрузить черновик. Хранилище не изменено.";
 }
+const personalWords = shallowRef<readonly PersonalWord[]>([]);
+function readPersonalWords() {
+  try {
+    personalWords.value = loadPersonalWords().words;
+  } catch (error) {
+    // The words only shorten typing; without them the keyboard works as before.
+    console.error("Personal words are unavailable", error);
+  }
+}
+readPersonalWords();
 const speaking = ref(false);
 let speechStopped = false;
-const suggestions = ref<readonly TypingEdit[]>([]);
+const modelWords = shallowRef<readonly TypingEdit[]>([]);
+const suggestions = computed<readonly TypingEdit[]>(() => {
+  const personal = personalEdits();
+  const words = modelWords.value;
+  return [
+    ...personal,
+    ...words.filter(
+      (edit, index) =>
+        /^[а-яё]+$/iu.test(edit.word) &&
+        words.findIndex((other) => other.word === edit.word) === index &&
+        !personal.some(({ word }) => word.toLowerCase() === edit.word.toLowerCase())
+    )
+  ].slice(0, SUGGESTION_SLOTS);
+});
 const output = ref<HTMLElement | null>(null);
 const caret = ref<HTMLElement | null>(null);
 const beforeCaret = computed(() => model.characters.slice(0, model.draft.caret).join(""));
@@ -220,6 +240,7 @@ const predictionStatus = "Нет подсказок";
 watch(
   () => model.draft,
   (draft) => {
+    if (!draft.text.trim()) resetSpoken();
     try {
       saveTypingDraft(draft);
       error.value = "";
@@ -242,27 +263,33 @@ watch(
       active = false;
       controller.abort();
     });
-    suggestions.value = [];
+    modelWords.value = [];
     if (!draftLoaded.value || model.language !== "ru" || !model.wordRange.prefix) return;
     try {
       const words = await (props.predictor ?? typingPredictor).suggest(
         { text: model.draft.text, caret: beforeCaret.value.length, language: model.language },
         controller.signal
       );
-      if (active)
-        suggestions.value = words
-          .filter(
-            (edit, index) =>
-              /^[а-яё]+$/iu.test(edit.word) &&
-              words.findIndex((other) => other.word === edit.word) === index
-          )
-          .slice(0, 3);
+      if (active) modelWords.value = words;
     } catch {
       // Manual typing remains available when the predictor fails.
     }
   },
   { immediate: true, flush: "sync" }
 );
+
+function personalEdits(): TypingEdit[] {
+  const { start, end, prefix } = model.wordRange;
+  if (!draftLoaded.value || model.language !== "ru" || end !== model.draft.caret) return [];
+  const before = model.characters.slice(0, start).join("");
+  const after = model.characters.slice(end).join("");
+  return matchPersonalWords(personalWords.value, prefix).map((word) => {
+    // As with the model's words: a space is added only at the end of the text.
+    const typed = before + word + (after ? "" : " ");
+    const caret = Array.from(typed).length + (after.startsWith(" ") ? 1 : 0);
+    return { word, personal: true, draft: { text: typed + after, caret } };
+  });
+}
 
 function leave() {
   if (props.exit) props.exit();
@@ -274,8 +301,25 @@ function acceptSuggestion(edit: TypingEdit | undefined) {
   if (suggestions.value.includes(edit)) model.accept(edit.draft);
 }
 
+const letterCase = computed(
+  () =>
+    ({
+      lower: { label: "Большая буква", sign: "Аа", caption: "Большая" },
+      once: { label: "Все буквы большие", sign: "А", caption: "Одна" },
+      upper: { label: "Маленькие буквы", sign: "АА", caption: "Все" }
+    })[model.letterCase]
+);
+
+// Both are one-off actions, so typing continues without an extra step back.
 function changeLanguage() {
   model.language = model.language === "ru" ? "en" : "ru";
+  model.show("letters");
+}
+
+function clearDraft() {
+  model.clear();
+  // An empty draft has nothing to move the caret over.
+  if (model.screen === "more") model.show("letters");
 }
 
 function scrollToCaret() {
@@ -288,12 +332,23 @@ async function speak() {
   if (speaking.value || !model.draft.text) return;
   speaking.value = true;
   speechStopped = false;
+  const text = model.draft.text;
   try {
-    await TTS.instance.playText(model.draft.text);
+    const result = await TTS.instance.playText(text);
+    if (result === "completed" && !speechStopped) rememberWords(text);
   } catch {
     if (!speechStopped) error.value = "Не удалось озвучить текст. Текст не изменён.";
   } finally {
     speaking.value = false;
+  }
+}
+
+function rememberWords(text: string) {
+  try {
+    learnSpoken(text);
+    readPersonalWords();
+  } catch (error) {
+    console.error("Personal words were not saved", error);
   }
 }
 
@@ -303,7 +358,9 @@ function stop() {
 }
 
 onBeforeUnmount(() => {
-  if (speaking.value) TTS.instance.stop();
+  // Other screens cannot resume control, so a pause must not outlive this one.
+  store.updateButton({ enabled: true });
+  if (speaking.value) stop();
   if (!props.predictor)
     void releaseTypingPredictor().catch((error) => console.error("Typing cleanup failed", error));
 });
@@ -313,41 +370,43 @@ onBeforeUnmount(() => {
 .typing {
   --output-row: 1;
   --error-row: 2;
-  --key-row: 2;
-  --edit-row: 5;
+  --suggestion-row: 2;
+  --key-row: 3;
+  --edit-row: 6;
+  --clear-width: calc((100% - 80px) / 8);
   --output-height: clamp(96px, calc(var(--typing-height, 100dvh) / 6), 180px);
   box-sizing: border-box;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(18, minmax(0, 1fr));
-  grid-template-rows: var(--output-height) repeat(4, minmax(0, 1fr));
-  gap: 6px 10px;
+  /* Eleven letters and one side key; the wide gap keeps gaze on the last letter off the side key. */
+  grid-template-columns: minmax(0, 11fr) minmax(0, 1fr);
+  grid-template-rows: var(--output-height) repeat(5, minmax(0, 1fr));
+  gap: 6px 16px;
   padding: 8px;
   color: rgb(var(--v-theme-on-surface));
   background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 12%, rgb(var(--v-theme-background)));
   overflow: hidden;
 }
 .has-error {
-  --key-row: 3;
-  --edit-row: 6;
-  grid-template-rows: var(--output-height) 36px repeat(4, minmax(0, 1fr));
+  --suggestion-row: 3;
+  --key-row: 4;
+  --edit-row: 7;
+  grid-template-rows: var(--output-height) 36px repeat(5, minmax(0, 1fr));
 }
 .output-bottom {
-  --key-row: 1;
-  --edit-row: 4;
-  --output-row: 5;
-  grid-template-rows: repeat(4, minmax(0, 1fr)) var(--output-height);
-}
-.output-bottom.has-error {
+  --suggestion-row: 1;
   --key-row: 2;
   --edit-row: 5;
   --output-row: 6;
-  --error-row: 1;
-  grid-template-rows: 36px repeat(4, minmax(0, 1fr)) var(--output-height);
+  grid-template-rows: repeat(5, minmax(0, 1fr)) var(--output-height);
 }
-.output-position {
-  grid-column: 16 / 19;
-  grid-row: var(--output-row);
+.output-bottom.has-error {
+  --suggestion-row: 2;
+  --key-row: 3;
+  --edit-row: 6;
+  --output-row: 7;
+  --error-row: 1;
+  grid-template-rows: 36px repeat(5, minmax(0, 1fr)) var(--output-height);
 }
 .typing-unavailable {
   grid-template-columns: minmax(0, 1fr);
@@ -355,6 +414,7 @@ onBeforeUnmount(() => {
 }
 .typing-unavailable .commands {
   grid-column: 1;
+  width: 100%;
   grid-row: 2;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -370,33 +430,37 @@ onBeforeUnmount(() => {
   min-height: 0;
   min-width: 0;
 }
+/* The bottom row shares its width as 3 + 2 + 3 keys, with the space bar in the middle. */
+.commands,
+.editing {
+  grid-column: 1 / -1;
+  width: calc((100% - 20px) * 3 / 8);
+}
 .commands {
-  grid-column: 1 / 8;
   grid-row: var(--edit-row);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 10px;
 }
 .modes {
-  grid-column: 16 / 19;
+  grid-column: 2;
   grid-row: var(--key-row) / span 3;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
 }
 .editing {
-  grid-column: 12 / 19;
+  justify-self: end;
   grid-row: var(--edit-row);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 10px;
 }
 .predictions {
-  grid-column: 1 / 3;
-  grid-row: var(--key-row) / span 3;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  grid-row: var(--suggestion-row);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 10px;
 }
 .keys,
 .navigation {
-  grid-column: 3 / 16;
+  grid-column: 1;
   grid-row: var(--key-row) / span 3;
 }
 .error {
@@ -416,8 +480,13 @@ onBeforeUnmount(() => {
   grid-template-rows: repeat(3, minmax(0, 1fr));
 }
 .navigation {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+/* Seven actions in eight cells: the language key takes the whole last column. */
+.navigation :deep(.language) {
+  grid-column: 4;
+  grid-row: 1 / -1;
 }
 .typing :deep(.eyebtn) {
   display: flex;
@@ -454,6 +523,10 @@ onBeforeUnmount(() => {
   font-size: clamp(20px, 2.4vw, 34px);
   font-weight: 600;
 }
+.modes :deep(.eyebtn) {
+  font-size: clamp(16px, 2.1vw, 34px);
+  padding: 4px 0;
+}
 .modes :deep(small) {
   font-size: clamp(12px, 1.3vw, 18px);
 }
@@ -464,8 +537,10 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 9%, rgb(var(--v-theme-surface)));
 }
 .typing :deep(.space) {
-  grid-column: 8 / 12;
+  grid-column: 1 / -1;
   grid-row: var(--edit-row);
+  justify-self: center;
+  width: calc((100% - 20px) / 4);
   border: 2px solid rgb(var(--v-theme-primary));
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 9%, rgb(var(--v-theme-surface)));
 }
@@ -492,15 +567,22 @@ onBeforeUnmount(() => {
 }
 .predictions :deep(.eyebtn) {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, rgb(var(--v-theme-surface)));
-  font-size: clamp(16px, 1.6vw, 22px);
+  font-size: clamp(20px, 2.4vw, 42px);
+  font-weight: 600;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.predictions :deep(.slot-caption) {
-  position: absolute;
-  top: 12px;
-  left: 8px;
-  font-size: clamp(12px, 1vw, 14px);
+/* The button hides what does not fit, and a word must be readable before it is chosen. */
+.predictions :deep(.prediction-long) {
+  font-size: clamp(16px, 1.7vw, 30px);
+  line-height: 1.15;
+}
+.predictions :deep(.prediction-personal) {
+  /* A frame would look like the button under the gaze, so the mark is a strip at the bottom. */
+  background-image: linear-gradient(rgb(var(--v-theme-primary)), rgb(var(--v-theme-primary)));
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 8px;
 }
 .predictions :deep(.prediction-empty) {
   background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 5%, rgb(var(--v-theme-surface)));
@@ -514,9 +596,19 @@ onBeforeUnmount(() => {
 .typing :deep([aria-pressed="true"]) {
   box-shadow: inset 0 0 0 3px rgb(var(--v-theme-primary));
 }
-.draft {
-  grid-column: 1 / 16;
+/* As wide as the keys of the bottom row and away from the other erasing keys. */
+.typing :deep(.clear) {
+  grid-column: 1 / -1;
   grid-row: var(--output-row);
+  justify-self: end;
+  width: var(--clear-width);
+  background: color-mix(in srgb, rgb(var(--v-theme-error)) 10%, rgb(var(--v-theme-surface)));
+}
+.draft {
+  grid-column: 1 / -1;
+  grid-row: var(--output-row);
+  box-sizing: border-box;
+  width: calc(100% - var(--clear-width) - 10px);
   min-height: 0;
   position: relative;
   overflow: auto;

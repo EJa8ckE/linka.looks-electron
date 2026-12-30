@@ -40,16 +40,6 @@
         <v-icon>mdi-form-textbox</v-icon>
       </v-btn>
       <v-btn
-        v-if="pageMode === 'standard'"
-        flat
-        icon
-        :title="`Строка вывода: ${outputAtBottom ? 'Снизу' : 'Сверху'}. Переместить ${outputAtBottom ? 'вверх' : 'вниз'}`"
-        :aria-label="`Строка вывода: ${outputAtBottom ? 'Снизу' : 'Сверху'}`"
-        @click="store.updateUI({ outputPosition: outputAtBottom ? 'top' : 'bottom' })"
-      >
-        <v-icon>{{ outputAtBottom ? "mdi-dock-bottom" : "mdi-dock-top" }}</v-icon>
-      </v-btn>
-      <v-btn
         flat
         icon
         :color="buttonEnabled ? 'primary' : ''"
@@ -152,6 +142,7 @@
           </v-card-actions>
         </v-card>
       </v-dialog>
+      <hidden-cards-dialog ref="hiddenCards" />
       <p v-if="operationError && !toolsDialog && !mergeDialog" role="alert">{{ operationError }}</p>
     </div>
   </v-app-bar>
@@ -162,6 +153,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import DeleteButton from "@/frontend/components/SetExplorer/DeleteButton.vue";
 import FolderButton from "@/frontend/components/SetExplorer/FolderButton.vue";
 import NotesButton from "@/frontend/components/SetExplorer/NotesButton.vue";
+import HiddenCardsDialog from "@/frontend/components/HiddenCardsDialog.vue";
 import GazePauseButton from "@/frontend/components/GazePauseButton.vue";
 import EyeButton from "@/frontend/components/EyeButton.vue";
 
@@ -174,12 +166,13 @@ import { Telemetry } from "@/frontend/utils/Telemetry";
 import pathModule from "path";
 import { Directory } from "@/common/interfaces/Directory";
 import { HOME_DIR } from "@/common/constants";
+import { isNameTakenError, NAME_TAKEN } from "@/common/utils/storageName";
 import { isPlayableMatchPage } from "@/frontend/utils/setGameLogic";
 
 const route = useRoute();
 const router = useRouter();
 const store = useLooksStore();
-const outputAtBottom = computed(() => store.ui.outputPosition === "bottom");
+const hiddenCards = ref<InstanceType<typeof HiddenCardsDialog>>();
 const toolsDialog = ref(false);
 const operationBusy = ref(false);
 const operationError = ref("");
@@ -278,8 +271,9 @@ const isSettingsOpened = computed(() => {
 
 async function toggleSettingsOpen() {
   await runOperation(async () => {
-    if (isSettingsOpened.value) await store.saveEditor();
-    store.updateLayoutSettings({ isOpened: !store.layoutSettings.isOpened });
+    if (isSettingsOpened.value)
+      await store.closeLayoutSettings(async () => (await hiddenCards.value?.confirm()) ?? false);
+    else store.updateLayoutSettings({ isOpened: true });
   });
 }
 
@@ -346,8 +340,10 @@ async function runOperation(action: () => Promise<void>) {
   operationError.value = "";
   try {
     await action();
-  } catch {
-    operationError.value = "Не удалось выполнить действие. Попробуйте снова.";
+  } catch (error) {
+    operationError.value = isNameTakenError(error)
+      ? `${NAME_TAKEN}. Действие отменено.`
+      : "Не удалось выполнить действие. Попробуйте снова.";
   } finally {
     operationBusy.value = false;
   }
@@ -359,12 +355,14 @@ function toRoutePath(absolutePath: string) {
 
 onUnmounted(async () => {
   store.setGazeSuspension("tools", false);
-  if (previousToolsEnabled !== null) store.updateButton({ enabled: previousToolsEnabled });
+  // Other screens cannot resume control, so a pause must not outlive the set.
+  store.updateButton({ enabled: true });
   if (isSettingsOpened.value) {
     // Pending assistant work must not suppress the settings save on exit.
     try {
-      await store.saveEditor();
-      store.updateLayoutSettings({ isOpened: !store.layoutSettings.isOpened });
+      // Nobody can be asked any more, so the file keeps the cards that do not fit.
+      if (!store.hiddenCardCount) await store.saveEditor();
+      store.updateLayoutSettings({ isOpened: false });
     } catch (error) {
       console.error(error);
     }

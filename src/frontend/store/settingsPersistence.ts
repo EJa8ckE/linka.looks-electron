@@ -1,6 +1,14 @@
 import { eStore } from "@/frontend/store/eStore";
 import { normalizeTypingLayout } from "@/common/typingLayout";
+import {
+  CALM_COLORS,
+  MEADOW_COLORS,
+  defaultColors,
+  isAppearance
+} from "@/frontend/plugins/visualDefaults";
 import type { LINKaStore } from "./LINKaStore";
+
+const sameColor = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function settingsSnapshot(state: LINKaStore) {
   return {
@@ -10,6 +18,8 @@ export function settingsSnapshot(state: LINKaStore) {
     colors_primary: state.colors.primary,
     colors_accent: state.colors.accent,
     colors_secondary: state.colors.secondary,
+    // Written after the colors: once it is saved, they are complete and kept as they are.
+    appearance: state.appearance,
     voiceRu: state.voiceRu,
     voiceEn: state.voiceEn,
     layoutSettings_fontSize: state.layoutSettings.fontSize,
@@ -72,11 +82,7 @@ export function hydrateSettings(state: LINKaStore): void {
   state.voiceEn = stringValue("voiceEn");
   state.firstCalibrate = booleanValue("first_calibrate");
   state.typingLayout = normalizeTypingLayout(snapshot.typingLayout);
-  Object.assign(state.colors, {
-    primary: stringValue("colors_primary"),
-    accent: stringValue("colors_accent"),
-    secondary: stringValue("colors_secondary")
-  });
+  hydrateAppearance(state, snapshot);
   Object.assign(state.layoutSettings, {
     fontSize: numberValue("layoutSettings_fontSize"),
     fontBold: booleanValue("layoutSettings_fontBold"),
@@ -108,4 +114,32 @@ export function hydrateSettings(state: LINKaStore): void {
     right: mapping("keyMapping_right"),
     enter: mapping("keyMapping_enter")
   });
+}
+
+/**
+ * Earlier versions saved the calm defaults on every first start, so equal colors mean "never
+ * changed" and move to the meadow. Any other saved color keeps the previous look.
+ */
+function hydrateAppearance(state: LINKaStore, snapshot: Record<string, unknown>): void {
+  const roles = ["primary", "accent", "secondary"] as const;
+  const saved = (role: (typeof roles)[number]): string | undefined => {
+    const value = snapshot[`colors_${role}`];
+    return eStore.has(`colors_${role}`) && typeof value === "string" ? value : undefined;
+  };
+  if (eStore.has("appearance") && isAppearance(snapshot.appearance)) {
+    state.appearance = snapshot.appearance;
+  } else {
+    // A first start interrupted between two writes leaves a mix of both palettes.
+    const untouched = roles.every((role) => {
+      const color = saved(role);
+      return !color || sameColor(color, CALM_COLORS[role]) || sameColor(color, MEADOW_COLORS[role]);
+    });
+    state.appearance = untouched ? "meadow" : "neutral";
+    if (untouched) {
+      Object.assign(state.colors, MEADOW_COLORS);
+      return;
+    }
+  }
+  const defaults = defaultColors(state.appearance);
+  for (const role of roles) state.colors[role] = saved(role) ?? defaults[role];
 }

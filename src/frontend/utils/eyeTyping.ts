@@ -1,5 +1,6 @@
 export type TypingLanguage = "ru" | "en";
-export type TypingScreen = "letters" | "numbers" | "symbols" | "cursor";
+export type TypingScreen = "letters" | "symbols" | "more";
+export type LetterCase = "lower" | "once" | "upper";
 export interface TypingDraft {
   text: string;
   caret: number;
@@ -10,7 +11,7 @@ export class EyeTyping {
   history: TypingDraft[] = [];
   language: TypingLanguage = "ru";
   screen: TypingScreen = "letters";
-  uppercase = false;
+  letterCase: LetterCase = "lower";
 
   constructor(draft: TypingDraft = { text: "", caret: 0 }) {
     this.draft = { ...draft };
@@ -24,13 +25,12 @@ export class EyeTyping {
     const rows = {
       letters:
         this.language === "ru"
-          ? ["ёйцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"]
+          ? ["йцукенгшщзх", "фывапролджэ", "ячсмитьбюъё"]
           : ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
-      numbers: ["123*", "456№", "7890"],
-      symbols: [".,!?;:—", "-()\"'«»", "/@#%+*=\n"],
-      cursor: []
+      symbols: ["1234567890№", '.,!?;:—-()"', "'«»/@#%+*=\n"],
+      more: []
     }[this.screen];
-    return rows.map((row) => Array.from(this.uppercase ? row.toUpperCase() : row));
+    return rows.map((row) => Array.from(this.letterCase !== "lower" ? row.toUpperCase() : row));
   }
 
   get alphabet() {
@@ -73,8 +73,17 @@ export class EyeTyping {
     this.draft = { text: next, caret: start + Array.from(text).length };
   }
 
+  nextLetterCase() {
+    this.letterCase = ({ lower: "once", once: "upper", upper: "lower" } as const)[this.letterCase];
+  }
+
+  private finishCapital() {
+    if (this.letterCase === "once") this.letterCase = "lower";
+  }
+
   insert(text: string) {
     this.replace(this.draft.caret, this.draft.caret, text);
+    if (/\p{L}/u.test(text)) this.finishCapital();
   }
 
   backspace() {
@@ -102,6 +111,7 @@ export class EyeTyping {
       draft.caret > Array.from(draft.text).length
     )
       return;
+    this.finishCapital();
     if (draft.text === this.draft.text) {
       this.move(draft.caret);
       return;

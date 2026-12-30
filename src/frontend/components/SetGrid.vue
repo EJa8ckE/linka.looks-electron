@@ -24,7 +24,10 @@
       class="cards"
       :style="{
         '--rows': currentPage.mode === 'match' ? 2 : currentPage.rows,
-        '--columns': currentPage.mode === 'match' ? matchGridColumns : currentPage.columns
+        '--columns': currentPage.mode === 'match' ? matchGridColumns : currentPage.columns,
+        ...(currentPage.mode === 'match'
+          ? cardShape(matchGridColumns, 2)
+          : cardShape(currentPage.columns, currentPage.rows))
       }"
     >
       <set-grid-button
@@ -83,6 +86,7 @@ import type { CardGridPlacement, ConfigFile, Card, SetPage } from "@/common/inte
 import { CardType, getCardGridPlacements, normalizePage } from "@/common/interfaces/ConfigFile";
 import EyeButton from "@/frontend/components/EyeButton.vue";
 import SetGridButton from "@/frontend/components/SetGridButton.vue";
+import { cardShape } from "@/frontend/utils/cardShape";
 import { PageWatcher } from "@linkasu/tobii-electron/renderer";
 
 interface ISetGridProps {

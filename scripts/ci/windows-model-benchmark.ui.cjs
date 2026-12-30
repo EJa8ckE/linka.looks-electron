@@ -94,7 +94,7 @@ async function benchmark() {
                     /^[а-яё]+$/iu.test(edit.word) &&
                     all.findIndex((e) => e.word === edit.word) === index
                 )
-                .slice(0, 3)
+                .slice(0, 5)
                 .map((e) => e.word);
               const buttons = [
                 ...document.querySelectorAll('[aria-label="Подсказки слов"] button')
@@ -102,7 +102,7 @@ async function benchmark() {
               const actual = buttons
                 .filter((b) => !b.disabled)
                 .map((b) => b.getAttribute("aria-label"));
-              if (buttons.length !== 3 || JSON.stringify(actual) !== JSON.stringify(expected)) {
+              if (buttons.length !== 5 || JSON.stringify(actual) !== JSON.stringify(expected)) {
                 state.failed++;
                 return;
               }

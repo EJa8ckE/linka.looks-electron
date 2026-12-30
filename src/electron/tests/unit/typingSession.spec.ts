@@ -46,7 +46,7 @@ describe.skipIf(!existsSync(executablePath) || !existsSync(modelPath))(
       try {
         const edits = await session.predict(1, { text, caret, language: "ru" });
         expect(edits.length).toBeGreaterThan(0);
-        expect(edits.length).toBeLessThanOrEqual(3);
+        expect(edits.length).toBeLessThanOrEqual(5);
         for (const edit of edits) {
           expect(edit.draft.text).toBe(context + edit.word + (suffix || " "));
           expect(edit.draft.caret).toBe(
@@ -181,7 +181,7 @@ it.each([
     caret: 4,
     pos: -4,
     candidates: ["хочу", "я хочу", "я хочешь", "я хорошо", "я хотел"],
-    words: ["хочу", "хочешь", "хорошо"]
+    words: ["хочу", "хочешь", "хорошо", "хотел"]
   },
   {
     text: "е\u0308 хо",
@@ -227,6 +227,31 @@ it.each([
     }
   }
 );
+
+it.each([
+  [undefined, 5],
+  [3, 3]
+])("limits selectable words: %s -> %i", async (limit, count) => {
+  const predictor = new Predictor({
+    executablePath: resolve("unused"),
+    modelPath: resolve("unused")
+  });
+  const input = { text: "хо", caret: 2, language: "ru" as const };
+  vi.spyOn(predictor, "predict").mockResolvedValue({
+    input,
+    pos: -2,
+    text: ["хочу", "хочешь", "хорошо", "хотел", "хожу"],
+    endOfWord: true
+  });
+  const session = new TypingSession(predictor, limit);
+  try {
+    expect((await session.predict(1, input)).map((edit) => edit.word)).toEqual(
+      ["хочу", "хочешь", "хорошо", "хотел", "хожу"].slice(0, count)
+    );
+  } finally {
+    await session.dispose();
+  }
+});
 
 it("library contract rejects stale snapshots and surrogate-splitting replacement ranges", () => {
   const input = { text: "😀хо!", caret: 4, language: "ru" as const };

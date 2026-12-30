@@ -7,6 +7,7 @@ import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
 import { watch } from "vue";
+import { BASE_COLORS } from "./visualDefaults";
 
 export function createVuetifyPlugin(store: ReturnType<typeof useLooksStore>) {
   const vuetify = createVuetify({
@@ -28,15 +29,8 @@ export function createVuetifyPlugin(store: ReturnType<typeof useLooksStore>) {
       themes: {
         light: {
           colors: {
-            ...store.colors,
-            background: "#F6F7F4",
-            surface: "#FFFFFF",
-            "on-surface": "#243431",
-            "on-background": "#243431",
-            error: "#A33838",
-            success: "#28675F",
-            warning: "#835B16",
-            info: "#197377"
+            ...BASE_COLORS[store.appearance],
+            ...store.colors
           }
         }
       }
@@ -44,7 +38,7 @@ export function createVuetifyPlugin(store: ReturnType<typeof useLooksStore>) {
   });
 
   watch(
-    () => ({ ...store.colors }),
+    () => ({ ...BASE_COLORS[store.appearance], ...store.colors }),
     (colors) => Object.assign(vuetify.theme.themes.value.light.colors, colors)
   );
 

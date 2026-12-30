@@ -7,7 +7,7 @@ import { DEFAULT_BUBBLE_PREFERENCES, type BubbleSnapshot } from "@/common/bubble
 const ipc = vi.hoisted(() => ({ invoke: vi.fn(), on: vi.fn(), removeListener: vi.fn() }));
 vi.mock("electron", () => ({ ipcRenderer: ipc }));
 const Checkbox = defineComponent({
-  name: "VCheckbox",
+  name: "VSwitch",
   props: ["modelValue", "disabled"],
   template: "<div />"
 });
@@ -36,7 +36,7 @@ function render(isWindows = true, isMacOS = false) {
   const wrapper = mount(SystemInteractionSettings, {
     global: {
       provide: { platform: { isWindows, isMacOS } },
-      stubs: { VCheckbox: Checkbox, VSlider: Slider, VBtn: Button }
+      stubs: { VSwitch: Checkbox, VSlider: Slider, VBtn: Button }
     }
   });
   wrappers.push(wrapper);

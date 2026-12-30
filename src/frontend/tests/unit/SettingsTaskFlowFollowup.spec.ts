@@ -1,24 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { shallowMount } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { createLooksTestContext } from "./helpers/looksStore";
 import { defineComponent } from "vue";
-import SettingsView from "@/frontend/views/SettingsView.vue";
+import GazeSettings from "@/frontend/components/Settings/GazeSettings.vue";
 
 vi.mock("electron", () => ({ shell: { openExternal: vi.fn() } }));
 vi.mock("@/frontend/utils/Telemetry", () => ({ Telemetry: { product: vi.fn() } }));
 vi.mock("@/frontend/utils/TTS", () => ({ TTS: { voices: [], instance: {} } }));
 
 const Slot = defineComponent({ template: "<div><slot /></div>" });
-const Checkbox = defineComponent({
-  name: "VCheckbox",
-  props: ["label", "modelValue"],
-  template: '<input :aria-label="label" />'
-});
-const Slider = defineComponent({
-  name: "VSlider",
-  props: ["modelValue"],
-  template: "<input />"
-});
+const control = (name: string) =>
+  defineComponent({ name, props: ["modelValue"], template: "<input />" });
+const Slider = control("VSlider");
 
 describe("settings task flow follow-up", () => {
   it("keeps mixed saved inputs and dwell timing while the safe trial only reports activation", async () => {
@@ -45,51 +38,28 @@ describe("settings task flow follow-up", () => {
     const actions = vi.fn();
     store.$onAction(actions);
     const before = JSON.parse(JSON.stringify(store.$state));
-    const wrapper = shallowMount(SettingsView, {
+    const wrapper = mount(GazeSettings, {
       global: {
         plugins: [pinia],
         stubs: {
-          EyeButton: false,
-          "v-container": Slot,
-          "v-row": Slot,
-          "v-col": Slot,
-          "v-card": Slot,
-          "v-card-title": Slot,
-          "v-card-text": Slot,
-          "v-btn": Slot,
-          "v-select": true,
-          "v-divider": true,
-          "v-checkbox": Checkbox,
-          "v-slider": Slider,
-          "v-chip": Slot,
-          "v-radio-group": Slot,
-          "v-radio": true
-        },
-        renderStubDefaultSlot: true
+          SystemInteractionSettings: true,
+          VSwitch: control("VSwitch"),
+          VSelect: control("VSelect"),
+          VSlider: Slider,
+          VBtn: Slot
+        }
       }
     });
     expect(store.$state).toEqual(before);
-    expect(wrapper.findAll("h2").map((heading) => heading.text())).toEqual([
-      "1. Как выбирать карточку",
-      "2. Как запускать действие",
-      "3. Сколько удерживать взгляд",
-      "Проверить без последствий"
-    ]);
     await wrapper.get('[data-testid="settings-trial-button"]').trigger("click");
     expect(wrapper.get('[data-testid="settings-trial-status"]').text()).toBe("Сработало: 1");
     expect(actions).not.toHaveBeenCalled();
     expect(store.$state).toEqual(before);
 
-    const keyboard = wrapper
-      .findAllComponents({ name: "v-checkbox" })
-      .find((checkbox) => checkbox.props("label") === "Активация клавиатурой");
-    expect(keyboard).toBeDefined();
-    keyboard!.vm.$emit("update:modelValue", true);
-    wrapper.getComponent({ name: "v-slider" }).vm.$emit("update:modelValue", 2.3);
+    wrapper.getComponent(Slider).vm.$emit("update:modelValue", 2.3);
     await wrapper.vm.$nextTick();
     expect(store.button).toEqual({
       ...before.button,
-      keyboardActivation: true,
       timeout: 2300
     });
     expect(wrapper.find(".keyboard-options").exists()).toBe(false);

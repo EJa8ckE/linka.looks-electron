@@ -114,7 +114,10 @@ storageService
 ipcRenderer.on("app:second-instance", (_event, argv: string[]) => {
   if (!Array.isArray(argv)) return;
   if (argv.includes("--bubble-settings")) {
-    void router.push("/settings?section=bubble");
+    const target = "/settings?section=bubble";
+    // Already in the settings: "Назад" must still leave them in one step.
+    if (router.currentRoute.value.path === "/settings") void router.replace(target);
+    else void router.push(target);
     return;
   }
   const file = argv.find((arg) => typeof arg === "string" && arg.toLowerCase().endsWith(".linka"));

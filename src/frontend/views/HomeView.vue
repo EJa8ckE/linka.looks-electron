@@ -1,5 +1,5 @@
 <template>
-  <section class="root">
+  <section class="root home-scene">
     <header class="folder-heading">
       <span>{{ ["Наборы", ...mroot.split("§").filter(Boolean)].join(" / ") }}</span>
       <span v-if="loading" role="status">Загрузка наборов…</span>

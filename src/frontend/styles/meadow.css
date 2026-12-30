@@ -1,0 +1,104 @@
+/* Sunny Meadow from linkasu/linka.plays-electron. Every rule needs data-appearance="meadow":
+   the neutral look must stay untouched. */
+@font-face {
+  font-family: "Nunito";
+  src: url("../assets/fonts/nunito/Nunito-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: block;
+}
+
+:root[data-appearance="meadow"] {
+  --linka-canvas: #eaf7de;
+  --linka-surface: #fffbed;
+  --linka-text: #153d29;
+  --linka-muted: #3f5f4b;
+  --linka-border: #bcd4a6;
+  font-family:
+    "Nunito",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+
+:root[data-appearance="meadow"]
+  .v-application
+  :is(.v-card-title, .v-toolbar-title, [class*="text-"]) {
+  font-family: inherit !important;
+}
+
+:root[data-appearance="meadow"] .v-btn {
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root[data-appearance="meadow"] .v-btn:not(.v-btn--icon),
+:root[data-appearance="meadow"] .v-card {
+  border-radius: 16px;
+}
+
+:root[data-appearance="meadow"] :is(.v-card, .v-app-bar) {
+  border-color: var(--linka-border);
+}
+
+/* The transparent border is the visible gap. The button keeps its outer size, and that size is
+   the gaze zone, so neighbouring zones still touch. The outline is an inner shadow. */
+:root[data-appearance="meadow"] .eyebtn:not(.card) {
+  --card-outline: rgb(var(--v-theme-secondary));
+  border: var(--card-gap, 3px) solid transparent !important;
+  border-radius: calc(var(--card-radius, 16px) + var(--card-gap, 3px));
+  background-clip: padding-box !important;
+  box-shadow: inset 0 0 0 var(--card-line, 1px) var(--card-outline);
+}
+
+:root[data-appearance="meadow"] .eyebtn.space:not(.card) {
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
+}
+
+:root[data-appearance="meadow"] .eyebtn:not(.card):is([aria-pressed="true"], .gaze-pause--paused) {
+  box-shadow: inset 0 0 0 3px rgb(var(--v-theme-primary));
+}
+
+:root[data-appearance="meadow"] .eyebtn.mergedCard:not(.card) {
+  box-shadow: inset 0 0 0 4px rgb(var(--v-theme-primary));
+}
+
+:root[data-appearance="meadow"] .eyebtn.nonValid:not(.card) {
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-error));
+}
+
+:root[data-appearance="meadow"] .eyebtn.isInside:not(.card) {
+  box-shadow: inset 0 0 0 4px rgb(var(--v-theme-primary));
+}
+
+:root[data-appearance="meadow"] .eyebtn:not(.card):is(.active, .category-selected) {
+  outline-offset: calc(-4px - var(--card-gap, 3px));
+}
+
+:root[data-appearance="meadow"] .eyebtn.selected:not(.card) {
+  outline-offset: calc(-5px - var(--card-gap, 3px));
+}
+
+:root[data-appearance="meadow"] .eyebtn.pendingMatch:not(.card) {
+  outline: 3px dashed rgb(var(--v-theme-primary));
+  outline-offset: calc(-3px - var(--card-gap, 3px));
+}
+
+:root[data-appearance="meadow"] .eyebtn:not(.card):focus-visible {
+  outline-offset: calc(-3px - var(--card-gap, 3px));
+}
+
+:root[data-appearance="meadow"] .typing {
+  --card-gap: 2px;
+  --card-radius: 10px;
+}
+
+:root[data-appearance="meadow"] .home-scene {
+  background: url("../assets/meadow.jpg") center / cover;
+}
+
+:root[data-appearance="meadow"] .home-scene :is(.folder-heading, .folder-state) {
+  background: var(--linka-surface);
+}

@@ -41,6 +41,14 @@ describe("eye button", () => {
     expect((wrapper.get("button").element as HTMLButtonElement).disabled).to.equal(false);
   });
 
+  it.each([0, 3])("passes a %ipx outline to the appearance styles", (borders) => {
+    const wrapper = mount(EyeButton, {
+      global: { plugins: [createButtonContext({ borders }).pinia] }
+    });
+    const style = (wrapper.element as HTMLElement).style;
+    expect(style.getPropertyValue("--card-line")).to.equal(`${borders}px`);
+  });
+
   it("disables regular buttons when gaze lock is disabled", () => {
     const wrapper = mount(EyeButton, {
       global: {

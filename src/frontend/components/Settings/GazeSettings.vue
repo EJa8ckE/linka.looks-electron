@@ -17,6 +17,7 @@
     v-if="eyeActivation"
     v-slot="{ titleId, hintId }"
     stacked
+    action
     title="Сколько удерживать взгляд"
     hint="Увеличьте время, если карточки срабатывают раньше, чем нужно."
   >
@@ -52,6 +53,7 @@
 
   <h3>Проверка</h3>
   <setting-row
+    action
     title="Пробная карточка"
     hint="Нажмите её привычным способом: взглядом, мышью или кнопкой. Она ничего не произнесёт и не откроет."
   >
@@ -69,19 +71,23 @@
   <h3>Экран и Tobii</h3>
   <setting-row
     v-slot="{ id, titleId }"
+    action
     title="Калибровка Tobii"
     hint="Если взгляд попадает мимо карточек."
   >
-    <v-btn :id="id" variant="tonal" to="/tobii-calibration" :aria-labelledby="titleId"
+    <v-btn :id="id" variant="tonal" to="/tobii-calibration" :aria-labelledby="`${titleId} ${id}`"
       >Открыть</v-btn
     >
   </setting-row>
   <setting-row
     v-slot="{ id, titleId }"
+    action
     title="Масштаб экрана"
     hint="Размер экрана, по которому программа определяет место взгляда."
   >
-    <v-btn :id="id" variant="outlined" to="/calibration" :aria-labelledby="titleId">Открыть</v-btn>
+    <v-btn :id="id" variant="outlined" to="/calibration" :aria-labelledby="`${titleId} ${id}`"
+      >Открыть</v-btn
+    >
   </setting-row>
 
   <system-interaction-settings />

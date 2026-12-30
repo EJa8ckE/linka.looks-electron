@@ -34,6 +34,7 @@
         :key="control.key"
         v-slot="{ titleId }"
         stacked
+        action
         :title="control.label"
       >
         <div class="slider-line">
@@ -50,12 +51,12 @@
           <output class="slider-value">{{ draft[control.key] ?? preferences[control.key] }}</output>
         </div>
       </setting-row>
-      <setting-row v-slot="{ id, titleId }" title="Вид точки по умолчанию">
+      <setting-row v-slot="{ id, titleId }" action title="Вид точки по умолчанию">
         <v-btn
           :id="id"
           :disabled="disabled"
           variant="outlined"
-          :aria-labelledby="titleId"
+          :aria-labelledby="`${titleId} ${id}`"
           @click="resetAppearance"
           >Сбросить</v-btn
         >

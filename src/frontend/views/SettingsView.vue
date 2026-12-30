@@ -1,6 +1,7 @@
 <template>
   <div class="settings-view">
-    <nav class="settings-nav" aria-label="Разделы настроек">
+    <!-- PageWatcher takes Enter on the whole window for cards; here it has to press the button. -->
+    <nav class="settings-nav" aria-label="Разделы настроек" @keydown.enter.stop>
       <button
         v-for="item in SETTINGS_SECTIONS"
         :key="item.id"
@@ -49,7 +50,7 @@ const panels: Record<SectionId, Component> = {
 const controlDefaults = {
   VBtn: { rounded: "lg", minHeight: 48 },
   VSwitch: { inset: true, hideDetails: true },
-  VRadioGroup: { color: "secondary" }
+  VRadioGroup: { color: "on-surface" }
 };
 const section = computed(() => resolveSection(route.query.section));
 const title = computed(() => SETTINGS_SECTIONS.find(({ id }) => id === section.value)?.title);
@@ -103,6 +104,12 @@ onMounted(() => {
 .settings-nav-item:hover {
   background: rgba(var(--v-theme-primary), 0.12);
 }
+.settings-nav-item:focus-visible {
+  outline-color: rgb(var(--v-theme-on-background));
+}
+.settings-nav-item[aria-current]:focus-visible {
+  outline-color: rgb(var(--v-theme-on-primary));
+}
 .settings-nav-item[aria-current] {
   background: rgb(var(--v-theme-primary));
   color: rgb(var(--v-theme-on-primary));
@@ -138,18 +145,18 @@ onMounted(() => {
 .settings-panel :deep(.v-selection-control) {
   min-height: 48px;
 }
-/* The border color stays visible in every scheme, the main accent does not. */
+/* The text color: any of the hand-picked colors may be too pale to see. */
 .settings-panel :deep(.v-switch__track) {
   background: transparent;
-  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-secondary));
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-on-surface));
   opacity: 1;
 }
 .settings-panel :deep(.v-switch__thumb) {
-  background: rgb(var(--v-theme-secondary));
+  background: rgb(var(--v-theme-on-surface));
   box-shadow: none;
 }
 .settings-panel :deep(.v-selection-control--dirty .v-switch__track) {
-  background: rgb(var(--v-theme-secondary));
+  background: rgb(var(--v-theme-on-surface));
 }
 .settings-panel :deep(.v-selection-control--dirty .v-switch__thumb) {
   background: rgb(var(--v-theme-surface));

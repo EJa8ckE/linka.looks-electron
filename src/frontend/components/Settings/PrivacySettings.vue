@@ -1,6 +1,7 @@
 <template>
   <setting-row
     v-slot="{ titleId, hintId }"
+    action
     title="Отправка статистики"
     hint="Отправляются только названия действий и версия приложения. Содержимое карточек, названия файлов, пути и тексты ошибок не отправляются."
   >
@@ -16,10 +17,11 @@
   </setting-row>
   <setting-row
     v-slot="{ id, titleId }"
+    action
     title="Политика конфиденциальности"
     hint="Откроется в браузере."
   >
-    <v-btn :id="id" variant="outlined" :aria-labelledby="titleId" @click="openPrivacy"
+    <v-btn :id="id" variant="outlined" :aria-labelledby="`${titleId} ${id}`" @click="openPrivacy"
       >Открыть</v-btn
     >
   </setting-row>

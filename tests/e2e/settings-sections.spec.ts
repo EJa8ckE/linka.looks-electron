@@ -91,7 +91,7 @@ test("settings sections stay readable in every scheme and window size", async ()
 });
 
 test("settings controls are named and the address opens the right place", async () => {
-  test.setTimeout(60000);
+  test.setTimeout(90000);
   const context = createE2EContext(true, "meadow");
   const app = await launchTestElectron(context);
   try {
@@ -111,6 +111,64 @@ test("settings controls are named and the address opens the right place", async 
     await expect(page.getByRole("combobox", { name: "Русский голос" })).toBeVisible();
     await page.getByRole("button", { name: "Назад", exact: true }).click();
     await expect(page).not.toHaveURL(/settings/);
+
+    // Enter is also the card key of the app; on a section it has to open the section.
+    await page.goto(`${devServerUrl}/#/settings`);
+    const viewing = page.locator(".settings-nav").getByRole("button", { name: "Просмотр наборов" });
+    await viewing.focus();
+    await page.keyboard.press("Enter");
+    await expect(viewing).toHaveAttribute("aria-current", "page");
+    const focus = await viewing.evaluate((element) => {
+      const { outlineStyle, outlineColor, backgroundColor } = getComputedStyle(element);
+      return { outlineStyle, differs: outlineColor !== backgroundColor };
+    });
+    expect(focus).toEqual({ outlineStyle: "solid", differs: true });
+
+    // A pale border color must not hide the switches.
+    await page.goto(`${devServerUrl}/#/settings?section=appearance`);
+    await page.getByLabel("Цвет границ", { exact: true }).fill("#fffbec");
+    await page.locator(".settings-nav").getByRole("button", { name: "Просмотр наборов" }).click();
+    await expect(page.locator(".v-switch__track").first()).toHaveCSS(
+      "background-color",
+      "rgb(21, 61, 41)"
+    );
+
+    // The title of an action is not a button.
+    await page.goto(`${devServerUrl}/#/settings?section=gaze`);
+    await page.getByText("Масштаб экрана", { exact: true }).click();
+    await expect(page).toHaveURL(/settings/);
+    await expect(page.getByRole("link", { name: "Масштаб экрана Открыть" })).toBeVisible();
+
+    // A second start with the gaze point leaves no extra step on the way back.
+    await page.goto(`${devServerUrl}/#/`);
+    await page.getByRole("link", { name: "Настройки приложения" }).click();
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].webContents.send("app:second-instance", [
+        "--bubble-settings"
+      ])
+    );
+    await expect(page).toHaveURL(/section=bubble/);
+    await page.getByRole("button", { name: "Назад", exact: true }).click();
+    await expect(page).not.toHaveURL(/settings/);
+
+    // Many keys on one line in a narrow window stay clear of the title.
+    await page.setViewportSize({ width: 640, height: 600 });
+    await page.goto(`${devServerUrl}/#/settings?section=input`);
+    for (const key of ["KeyW", "KeyQ", "KeyZ", "KeyX"]) {
+      await page.getByRole("button", { name: "Назначить: Вверх" }).click();
+      await page.keyboard.press(key);
+      await expect(page.getByRole("button", { name: `Удалить назначение ${key}` })).toBeVisible();
+    }
+    const row = page.locator(".setting-row").filter({ hasText: "KeyW" });
+    const overlap = await row.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.querySelector(".setting-title")!);
+      const title = range.getBoundingClientRect();
+      const keys = element.querySelector(".setting-control")!.getBoundingClientRect();
+      return title.right > keys.left && title.bottom > keys.top && keys.bottom > title.top;
+    });
+    expect(overlap).toBe(false);
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.goto(`${devServerUrl}/#/settings?section=voice`);
     await page.evaluate(() => {

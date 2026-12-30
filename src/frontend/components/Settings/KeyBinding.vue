@@ -1,5 +1,5 @@
 <template>
-  <setting-row :title="titles[side]">
+  <setting-row action :title="titles[side]">
     <div class="keys">
       <p v-if="isCurrent" role="status">Ожидание клавиши… Escape — отменить.</p>
       <span v-else-if="!keys.length">Не назначено</span>

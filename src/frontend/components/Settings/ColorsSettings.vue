@@ -1,5 +1,10 @@
 <template>
-  <setting-row stacked title="Готовые схемы" hint="Заменяют текущие цвета только после нажатия.">
+  <setting-row
+    stacked
+    action
+    title="Готовые схемы"
+    hint="Заменяют текущие цвета только после нажатия."
+  >
     <div class="schemes">
       <v-btn variant="tonal" @click="makeMeadow">Солнечный луг</v-btn>
       <v-btn variant="outlined" @click="makeCalm">Спокойная</v-btn>
@@ -17,7 +22,7 @@
   <setting-row v-slot="{ id }" title="Цвет границ">
     <v-text-field :id="id" v-model="colorSecondary" class="color-field" type="color" hide-details />
   </setting-row>
-  <setting-row v-slot="{ titleId }" stacked title="Ширина границ">
+  <setting-row v-slot="{ titleId }" stacked action title="Ширина границ">
     <div class="slider-line">
       <v-slider
         v-model="borders"
@@ -30,7 +35,7 @@
       <output class="slider-value">{{ borders.toFixed(1).replace(".", ",") }} px</output>
     </div>
   </setting-row>
-  <setting-row stacked title="Как это выглядит">
+  <setting-row stacked action title="Как это выглядит">
     <div class="color-preview" aria-label="Предпросмотр цветов карточек">
       <eye-button preview>Карточка</eye-button>
       <eye-button preview color="accent">Навигация</eye-button>

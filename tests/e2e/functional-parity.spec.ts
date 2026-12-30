@@ -156,8 +156,7 @@ for (const mode of modes) {
     let app = await launchTestElectron(context);
     try {
       let page = await firstTestWindow(app);
-      await page.goto(`${devServerUrl}/#/settings`);
-      await page.getByText("Перелистывание и выход из набора", { exact: true }).click();
+      await page.goto(`${devServerUrl}/#/settings?section=viewing`);
       await page.getByRole("combobox", { name: "Способ перелистывания" }).press("Enter");
       await page.getByRole("option", { name: mode.label, exact: true }).click();
       await expect
@@ -171,8 +170,7 @@ for (const mode of modes) {
       app = await launchTestElectron(context);
       await recordTargets(app);
       page = await firstTestWindow(app);
-      await page.goto(`${devServerUrl}/#/settings`);
-      await page.getByText("Перелистывание и выход из набора", { exact: true }).click();
+      await page.goto(`${devServerUrl}/#/settings?section=viewing`);
       await expect(page.getByRole("combobox", { name: "Способ перелистывания" })).toHaveValue(
         mode.label
       );

@@ -1,52 +1,52 @@
 <template>
-  <v-sheet>
-    <v-card>
-      <v-card-title> Голос озвучки </v-card-title>
-      <v-card-text>
-        <v-form>
-          <v-select
-            v-model="voiceRu"
-            :items="ruVoices"
-            label="Русский голос"
-            item-value="value"
-            item-title="text"
-          />
-          <v-btn
-            variant="tonal"
-            min-height="48"
-            :loading="playingLanguage === 'ru'"
-            :disabled="isPlayingExample || !voiceRu || !ruVoices.length"
-            @click="playExample('ru')"
-          >
-            Прослушать русский
-          </v-btn>
-
-          <v-select
-            v-model="voiceEn"
-            class="mt-4"
-            :items="enVoices"
-            label="Английский голос"
-            item-value="value"
-            item-title="text"
-          />
-          <v-btn
-            variant="tonal"
-            min-height="48"
-            :loading="playingLanguage === 'en'"
-            :disabled="isPlayingExample || !voiceEn || !enVoices.length"
-            @click="playExample('en')"
-            >Прослушать английский</v-btn
-          >
-          <p v-if="previewError" role="alert" class="mt-3">{{ previewError }}</p>
-        </v-form>
-      </v-card-text>
-    </v-card>
-  </v-sheet>
+  <setting-row v-slot="{ id }" title="Русский голос">
+    <div class="voice">
+      <v-select
+        :id="id"
+        v-model="voiceRu"
+        :items="ruVoices"
+        item-value="value"
+        item-title="text"
+        hide-details
+      />
+      <v-btn
+        variant="tonal"
+        aria-label="Прослушать русский"
+        :loading="playingLanguage === 'ru'"
+        :disabled="isPlayingExample || !voiceRu || !ruVoices.length"
+        @click="playExample('ru')"
+        >Прослушать</v-btn
+      >
+    </div>
+  </setting-row>
+  <setting-row v-slot="{ id }" title="Английский голос">
+    <div class="voice">
+      <v-select
+        :id="id"
+        v-model="voiceEn"
+        :items="enVoices"
+        item-value="value"
+        item-title="text"
+        hide-details
+      />
+      <v-btn
+        variant="tonal"
+        aria-label="Прослушать английский"
+        :loading="playingLanguage === 'en'"
+        :disabled="isPlayingExample || !voiceEn || !enVoices.length"
+        @click="playExample('en')"
+        >Прослушать</v-btn
+      >
+    </div>
+  </setting-row>
+  <p v-if="previewError" role="alert" class="mt-3">{{ previewError }}</p>
 </template>
+
 <script lang="ts" setup>
 import { TTS } from "@/frontend/utils/TTS";
 import { computed, ref } from "vue";
 import { useLooksStore } from "@/frontend/store";
+import SettingRow from "./SettingRow.vue";
 
 const store = useLooksStore();
 const isPlayingExample = ref(false);
@@ -95,3 +95,13 @@ function playExample(lang: "ru" | "en") {
     });
 }
 </script>
+
+<style scoped>
+.voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+</style>

@@ -1,36 +1,35 @@
 <template>
-  <v-card :variant="isCurrent ? 'tonal' : 'outlined'" :color="isCurrent ? 'primary' : undefined">
-    <v-card-title primary-title>
-      {{ titles[side] }}
-    </v-card-title>
-    <v-card-text>
+  <setting-row :title="titles[side]">
+    <div class="keys">
+      <p v-if="isCurrent" role="status">Ожидание клавиши… Escape — отменить.</p>
+      <span v-else-if="!keys.length">Не назначено</span>
       <v-btn
         v-for="key of keys"
         :key="key"
-        class="ma-1"
         variant="outlined"
-        min-height="48"
         :aria-label="`Удалить назначение ${key}`"
         @click="remove(key)"
       >
         {{ key }}
         <v-icon end aria-hidden="true">mdi-close</v-icon>
       </v-btn>
-      <p v-if="!keys.length">Не назначено</p>
-      <p v-if="isCurrent" role="status" class="mt-3">Ожидание клавиши… Escape — отменить.</p>
-    </v-card-text>
-    <v-card-actions>
-      <v-btn v-if="!isCurrent" class="assign-key" min-height="48" variant="tonal" @click="select()"
+      <v-btn
+        v-if="!isCurrent"
+        class="assign-key"
+        variant="tonal"
+        :aria-label="`Назначить: ${titles[side]}`"
+        @click="select()"
         >Назначить</v-btn
       >
-      <v-btn v-else min-height="48" @click="selected = undefined">Отменить</v-btn>
-    </v-card-actions>
-  </v-card>
+      <v-btn v-else variant="tonal" @click="selected = undefined">Отменить</v-btn>
+    </div>
+  </setting-row>
 </template>
 
 <script lang="ts" setup>
 import { computed, onMounted, onUnmounted } from "vue";
 import { useLooksStore } from "@/frontend/store";
+import SettingRow from "./SettingRow.vue";
 import { Side } from "@/frontend/store/LINKaStore";
 
 const store = useLooksStore();
@@ -96,3 +95,13 @@ function select() {
   selected.value = props.side;
 }
 </script>
+
+<style scoped>
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+</style>

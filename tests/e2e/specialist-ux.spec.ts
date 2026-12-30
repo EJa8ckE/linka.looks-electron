@@ -156,7 +156,7 @@ test("specialist preparation: sets, card editing, settings and communication", a
       await expect(title).toHaveValue("Я на занятии");
     }
     await page.goto(`${devServerUrl}/#/settings`);
-    await expect(page.getByText("Управление коммуникатором", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Взгляд", exact: true })).toBeVisible();
     await page.screenshot({ path: `${evidence}/settings.png`, animations: "disabled" });
     await page.getByTestId("settings-trial-button").click();
     await page.getByTestId("settings-trial-button").click();

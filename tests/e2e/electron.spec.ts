@@ -134,7 +134,7 @@ test("assistant settings page scrolls within the main content area", async () =>
     const window = await firstTestWindow(electronApp);
     await window.setViewportSize({ width: 800, height: 600 });
     await window.goto(`${devServerUrl}/#/settings`);
-    await expect(window.getByText("Управление коммуникатором")).toBeVisible();
+    await expect(window.getByRole("heading", { name: "Взгляд", exact: true })).toBeVisible();
 
     const main = window.locator(".app-main");
     const metrics = await main.evaluate((el) => ({
@@ -148,8 +148,10 @@ test("assistant settings page scrolls within the main content area", async () =>
     await main.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
-    await window.locator("summary").filter({ hasText: "Назначить клавиши" }).click();
-    await expect(window.getByText("Клавиатура и джойстик")).toBeVisible();
+    await window.getByRole("button", { name: "Клавиатура, мышь, джойстик" }).click();
+    await expect(
+      window.getByRole("heading", { name: "Клавиатура, мышь, джойстик" })
+    ).toBeInViewport();
   } finally {
     await electronApp.close();
     cleanupE2EContext(context);

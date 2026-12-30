@@ -217,7 +217,7 @@ test("calm visual refresh preserves both roles and captures the real screens", a
     await capture(page, "editor");
     await page.goto(`${devServerUrl}/#/settings`);
     await expect(page.getByText("Настройки", { exact: true }).first()).toBeVisible();
-    await page.locator("summary").filter({ hasText: "Оформление карточек" }).click();
+    await page.getByRole("button", { name: "Внешний вид", exact: true }).click();
     await capture(page, "settings");
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].setContentSize(800, 600)
@@ -226,6 +226,7 @@ test("calm visual refresh preserves both roles and captures the real screens", a
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
     await capture(page, "settings-compact");
+    await page.getByRole("button", { name: "Взгляд", exact: true }).click();
     await page.getByTestId("settings-trial-button").scrollIntoViewIfNeeded();
     await page.getByTestId("settings-trial-button").click();
     await expect(page.getByTestId("settings-trial-status")).toHaveText("Сработало: 1");
@@ -248,7 +249,7 @@ test("calm visual refresh preserves both roles and captures the real screens", a
     await expect(page.getByTestId("dwell-indicator-select")).toContainText("Круг по центру");
     await page.getByTestId("dwell-indicator-select").click();
     await page.getByRole("option", { name: "От краёв к центру", exact: true }).click();
-    await page.locator("summary").filter({ hasText: "Оформление карточек" }).click();
+    await page.getByRole("button", { name: "Внешний вид", exact: true }).click();
 
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(2)

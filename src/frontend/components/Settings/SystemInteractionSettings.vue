@@ -1,16 +1,20 @@
 <template>
-  <section aria-labelledby="settings-system-interaction" class="mt-4">
-    <h2 id="settings-system-interaction" class="text-subtitle-1 mb-2">Взаимодействие с системой</h2>
+  <section aria-labelledby="settings-system-interaction">
+    <h3 id="settings-system-interaction">Точка взгляда на экране</h3>
+    <p class="point-hint">
+      Точка приблизительно показывает направление внимания, а не чтение или понимание текста.
+    </p>
     <p v-if="!supported">Точка взгляда доступна в Windows и macOS.</p>
     <template v-else>
-      <v-checkbox
-        :model-value="preferences.enabled"
-        :disabled="disabled"
-        label="Показывать точку взгляда"
-        hide-details
-        @update:model-value="change({ enabled: $event === true })"
-      />
-      <p role="status" data-testid="bubble-status">
+      <setting-row v-slot="{ id }" title="Показывать точку взгляда">
+        <v-switch
+          :id="id"
+          :model-value="preferences.enabled"
+          :disabled="disabled"
+          @update:model-value="change({ enabled: $event === true })"
+        />
+      </setting-row>
+      <p role="status" class="point-hint" data-testid="bubble-status">
         Сохранено: {{ snapshot ? (preferences.enabled ? "включено" : "выключено") : "неизвестно" }}.
         Отображение: {{ snapshot?.displayed ? "точка видна" : "точка скрыта" }}. Подключение:
         {{ connection }}.
@@ -25,22 +29,37 @@
         @click="loadState(true)"
         >Подключить Bubble</v-btn
       >
-      <v-slider
+      <setting-row
         v-for="control in controls"
         :key="control.key"
-        :model-value="draft[control.key] ?? preferences[control.key]"
-        :disabled="disabled"
-        :label="control.label"
-        :aria-label="control.label"
-        :min="control.min"
-        :max="control.max"
-        :step="1"
-        thumb-label
-        @update:model-value="queue(control.key, $event)"
-      />
-      <v-btn :disabled="disabled" variant="outlined" @click="resetAppearance">
-        Сбросить оформление
-      </v-btn>
+        v-slot="{ titleId }"
+        stacked
+        :title="control.label"
+      >
+        <div class="slider-line">
+          <v-slider
+            :model-value="draft[control.key] ?? preferences[control.key]"
+            :disabled="disabled"
+            :aria-labelledby="titleId"
+            :min="control.min"
+            :max="control.max"
+            :step="1"
+            hide-details
+            @update:model-value="queue(control.key, $event)"
+          />
+          <output class="slider-value">{{ draft[control.key] ?? preferences[control.key] }}</output>
+        </div>
+      </setting-row>
+      <setting-row v-slot="{ id, titleId }" title="Вид точки по умолчанию">
+        <v-btn
+          :id="id"
+          :disabled="disabled"
+          variant="outlined"
+          :aria-labelledby="titleId"
+          @click="resetAppearance"
+          >Сбросить</v-btn
+        >
+      </setting-row>
       <v-btn
         v-if="
           snapshot?.preferences.enabled &&
@@ -53,15 +72,13 @@
         >Повторить подключение</v-btn
       >
     </template>
-    <p class="text-caption text-medium-emphasis mt-2">
-      Точка приблизительно показывает направление внимания, а не чтение или понимание текста.
-    </p>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue";
 import { ipcRenderer } from "electron";
+import SettingRow from "./SettingRow.vue";
 import { platform, type PlatformHelper } from "@/frontend/plugins/platform";
 import {
   DEFAULT_BUBBLE_PREFERENCES,
@@ -223,3 +240,11 @@ onBeforeUnmount(() => {
   if (supported) ipcRenderer.removeListener("bubble:state", onState);
 });
 </script>
+
+<style scoped>
+.point-hint {
+  margin-top: 4px;
+  color: var(--linka-muted);
+  font-size: 0.875rem;
+}
+</style>

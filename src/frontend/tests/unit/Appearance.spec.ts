@@ -46,6 +46,13 @@ describe("appearance", () => {
     expect(store.colors).toEqual({ ...MEADOW_COLORS, primary: "#112233" });
   });
 
+  it("keeps a calm color picked by hand inside the meadow", () => {
+    start().updateColors({ primary: "#197377" });
+    const store = start();
+    expect(store.appearance).toBe("meadow");
+    expect(store.colors.primary).toBe("#197377");
+  });
+
   it("treats an unknown saved appearance as missing", () => {
     eStore.set("appearance", "junk");
     expect(start().appearance).toBe("meadow");

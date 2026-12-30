@@ -6,9 +6,22 @@
     hint="Заменяют текущие цвета только после нажатия."
   >
     <div class="schemes">
-      <v-btn variant="tonal" @click="makeMeadow">Солнечный луг</v-btn>
-      <v-btn variant="outlined" @click="makeCalm">Спокойная</v-btn>
-      <v-btn variant="outlined" @click="makeBG">Чёрно-белая</v-btn>
+      <v-btn
+        v-for="scheme in COLOR_SCHEMES"
+        :key="scheme.title"
+        variant="outlined"
+        :aria-pressed="isCurrent(scheme)"
+        @click="apply(scheme)"
+      >
+        <span class="swatch" aria-hidden="true">
+          <i
+            v-for="color in swatch(scheme)"
+            :key="color"
+            :style="{ background: color, borderColor: scheme.colors.secondary }"
+          />
+        </span>
+        {{ scheme.title }}
+      </v-btn>
     </div>
   </setting-row>
 
@@ -49,7 +62,7 @@ import { computed } from "vue";
 import { useLooksStore } from "@/frontend/store";
 import EyeButton from "../EyeButton.vue";
 import SettingRow from "./SettingRow.vue";
-import { CALM_COLORS, MEADOW_COLORS, MONO_COLORS } from "@/frontend/plugins/visualDefaults";
+import { BASE_COLORS, COLOR_SCHEMES, MONO_COLORS } from "@/frontend/plugins/visualDefaults";
 
 const store = useLooksStore();
 
@@ -89,19 +102,24 @@ const colorSecondary = computed({
   }
 });
 
-function makeMeadow() {
-  store.applyColorScheme("meadow", MEADOW_COLORS);
-  borders.value = 1;
+type Scheme = (typeof COLOR_SCHEMES)[number];
+
+function swatch({ appearance, colors }: Scheme) {
+  return [BASE_COLORS[appearance].background, colors.accent, colors.primary];
 }
 
-function makeCalm() {
-  store.applyColorScheme("neutral", CALM_COLORS);
-  borders.value = 1;
+function isCurrent({ appearance, colors }: Scheme) {
+  return (
+    store.appearance === appearance &&
+    (["primary", "accent", "secondary"] as const).every(
+      (role) => store.colors[role].toLowerCase() === colors[role].toLowerCase()
+    )
+  );
 }
 
-function makeBG() {
-  store.applyColorScheme("neutral", MONO_COLORS);
-  borders.value = Math.max(1, borders.value);
+function apply({ appearance, colors }: Scheme) {
+  store.applyColorScheme(appearance, colors);
+  borders.value = colors === MONO_COLORS ? Math.max(1, borders.value) : 1;
 }
 </script>
 
@@ -110,6 +128,23 @@ function makeBG() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.schemes [aria-pressed="true"] {
+  outline: 3px solid rgb(var(--v-theme-on-surface));
+  outline-offset: -3px;
+}
+.swatch {
+  display: inline-flex;
+  margin-right: 8px;
+}
+.swatch i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.swatch i + i {
+  margin-left: -6px;
 }
 .color-field {
   width: 120px;

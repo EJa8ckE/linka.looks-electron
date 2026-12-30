@@ -1,6 +1,11 @@
 import { eStore } from "@/frontend/store/eStore";
 import { normalizeTypingLayout } from "@/common/typingLayout";
-import { CALM_COLORS, MEADOW_COLORS } from "@/frontend/plugins/visualDefaults";
+import {
+  CALM_COLORS,
+  MEADOW_COLORS,
+  defaultColors,
+  isAppearance
+} from "@/frontend/plugins/visualDefaults";
 import type { LINKaStore } from "./LINKaStore";
 
 const sameColor = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -121,10 +126,7 @@ function hydrateAppearance(state: LINKaStore, snapshot: Record<string, unknown>)
     const value = snapshot[`colors_${role}`];
     return eStore.has(`colors_${role}`) && typeof value === "string" ? value : undefined;
   };
-  if (
-    eStore.has("appearance") &&
-    (snapshot.appearance === "meadow" || snapshot.appearance === "neutral")
-  ) {
+  if (eStore.has("appearance") && isAppearance(snapshot.appearance)) {
     state.appearance = snapshot.appearance;
   } else {
     // A first start interrupted between two writes leaves a mix of both palettes.
@@ -138,6 +140,6 @@ function hydrateAppearance(state: LINKaStore, snapshot: Record<string, unknown>)
       return;
     }
   }
-  const defaults = state.appearance === "meadow" ? MEADOW_COLORS : CALM_COLORS;
+  const defaults = defaultColors(state.appearance);
   for (const role of roles) state.colors[role] = saved(role) ?? defaults[role];
 }

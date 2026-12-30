@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { COLOR_SCHEMES, MONO_COLORS } from "../../src/frontend/plugins/visualDefaults";
 import { SETTINGS_SECTIONS } from "../../src/frontend/views/settingsSections";
 import {
   cleanupE2EContext,
@@ -13,14 +14,14 @@ import {
 const screenshotDir = resolve(process.env.UX_SCREENSHOT_DIR || "test-results/settings");
 
 test("settings sections stay readable in every scheme and window size", async () => {
-  test.setTimeout(120000);
+  test.setTimeout(300000);
   mkdirSync(screenshotDir, { recursive: true });
   const context = createE2EContext(true, "meadow");
   const app = await launchTestElectron(context);
   try {
     const page = await firstTestWindow(app);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const scheme of ["Солнечный луг", "Спокойная", "Чёрно-белая"]) {
+    for (const { title: scheme } of COLOR_SCHEMES) {
       await page.goto(`${devServerUrl}/#/settings?section=appearance`);
       await page.getByRole("button", { name: scheme, exact: true }).click();
       for (const [width, height] of [
@@ -182,5 +183,7 @@ test("settings controls are named and the address opens the right place", async 
 });
 
 function looksName(scheme: string) {
-  return { "Солнечный луг": "meadow", Спокойная: "calm" }[scheme] ?? "mono";
+  const { appearance, colors } = COLOR_SCHEMES.find(({ title }) => title === scheme)!;
+  if (appearance !== "neutral") return appearance;
+  return colors === MONO_COLORS ? "mono" : "calm";
 }

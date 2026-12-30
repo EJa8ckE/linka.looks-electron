@@ -1,9 +1,6 @@
-import {
-  BASE_COLORS,
-  CALM_COLORS,
-  MEADOW_COLORS,
-  MEADOW_MUTED_TEXT
-} from "@/frontend/plugins/visualDefaults";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { BASE_COLORS, CALM_COLORS, COLOR_SCHEMES } from "@/frontend/plugins/visualDefaults";
 
 function luminance(hex: string) {
   const rgb = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
@@ -30,14 +27,31 @@ describe("calm visual defaults", () => {
     expect(contrast(CALM_COLORS.secondary, "#F6F7F4")).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps the meadow readable on every surface it paints", () => {
-    const { surface, background, "on-surface": text } = BASE_COLORS.meadow;
-    for (const fill of [surface, background, MEADOW_COLORS.accent]) {
-      expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+  const css = readFileSync(resolve("src/frontend/styles/meadow.css"), "utf8");
+
+  it.each(COLOR_SCHEMES.filter((scheme) => scheme.appearance !== "neutral"))(
+    "keeps the palette readable on every surface it paints: $title",
+    ({ appearance, colors }) => {
+      const base = BASE_COLORS[appearance];
+      const { surface, background, "on-surface": text } = base;
+      const block = css.split(`:root[data-appearance="${appearance}"] {`)[1].split("}")[0];
+      const variable = (name: string) =>
+        block.match(new RegExp(`--linka-${name}: (#[0-9a-f]{6});`))![1].toUpperCase();
+      expect([variable("canvas"), variable("surface"), variable("text")]).toEqual([
+        background,
+        surface,
+        text
+      ]);
+      for (const fill of [surface, background, colors.accent]) {
+        expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(variable("muted"), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const fill of [surface, background]) {
+        expect(contrast(colors.primary, fill)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(colors.secondary, fill)).toBeGreaterThanOrEqual(3);
+        for (const role of ["error", "success", "warning", "info"])
+          expect(contrast(base[role], fill), role).toBeGreaterThanOrEqual(4.5);
+      }
     }
-    expect(contrast(MEADOW_MUTED_TEXT, surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(MEADOW_COLORS.primary, surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(MEADOW_COLORS.secondary, surface)).toBeGreaterThanOrEqual(3);
-    expect(contrast(MEADOW_COLORS.secondary, background)).toBeGreaterThanOrEqual(3);
-  });
+  );
 });

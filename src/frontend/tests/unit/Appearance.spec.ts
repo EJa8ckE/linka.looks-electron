@@ -4,7 +4,12 @@ import { createLooksTestContext } from "./helpers/looksStore";
 import { eStore } from "@/frontend/store/eStore";
 import { bindAppearance } from "@/frontend/plugins/appearance";
 import { createVuetifyPlugin } from "@/frontend/plugins/vuetify";
-import { CALM_COLORS, MEADOW_COLORS, MONO_COLORS } from "@/frontend/plugins/visualDefaults";
+import {
+  BASE_COLORS,
+  CALM_COLORS,
+  COLOR_SCHEMES,
+  MEADOW_COLORS
+} from "@/frontend/plugins/visualDefaults";
 
 // Node cannot load the component styles; the theme under test does not use them.
 vi.mock("vuetify/components", () => ({}));
@@ -79,15 +84,38 @@ describe("appearance", () => {
     expect(store.colors).toEqual(MEADOW_COLORS);
   });
 
-  it.each([
-    ["neutral", CALM_COLORS],
-    ["neutral", MONO_COLORS],
-    ["meadow", MEADOW_COLORS]
-  ] as const)("restores the chosen %s scheme after a restart", (appearance, colors) => {
-    start().applyColorScheme(appearance, colors);
+  it.each(COLOR_SCHEMES)(
+    "restores the chosen scheme after a restart: $title",
+    ({ appearance, colors }) => {
+      start().applyColorScheme(appearance, colors);
+      const store = start();
+      expect(store.appearance).toBe(appearance);
+      expect(store.colors).toEqual(colors);
+    }
+  );
+
+  it("completes missing saved colors from the chosen palette", () => {
+    const sky = COLOR_SCHEMES.find((scheme) => scheme.appearance === "sky")!;
+    eStore.set("appearance", "sky");
+    eStore.set("colors_primary", "#112233");
     const store = start();
-    expect(store.appearance).toBe(appearance);
-    expect(store.colors).toEqual(colors);
+    expect(store.appearance).toBe("sky");
+    expect(store.colors).toEqual({ ...sky.colors, primary: "#112233" });
+  });
+
+  it("does not take an inherited object key for a saved appearance", () => {
+    eStore.set("appearance", "toString");
+    expect(start().appearance).toBe("meadow");
+  });
+
+  it("repaints the theme for every palette", async () => {
+    const store = start();
+    const theme = createVuetifyPlugin(store).theme.themes.value.light.colors;
+    for (const { appearance, colors } of COLOR_SCHEMES) {
+      store.applyColorScheme(appearance, colors);
+      await nextTick();
+      expect(theme).toMatchObject({ ...BASE_COLORS[appearance], ...colors });
+    }
   });
 
   it("marks the document and restores the previous surfaces with the calm scheme", async () => {

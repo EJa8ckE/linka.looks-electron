@@ -36,11 +36,12 @@
 
 :root[data-appearance="meadow"] .v-btn:not(.v-btn--icon),
 :root[data-appearance="meadow"] .v-card {
-  border-radius: 16px;
+  /* Vuetify sets its own radius and border colors with !important utilities. */
+  border-radius: 16px !important;
 }
 
 :root[data-appearance="meadow"] :is(.v-card, .v-app-bar) {
-  border-color: var(--linka-border);
+  border-color: var(--linka-border) !important;
 }
 
 /* The transparent border is the visible gap. The button keeps its outer size, and that size is
@@ -81,9 +82,14 @@
   outline-offset: calc(-5px - var(--card-gap, 3px));
 }
 
-:root[data-appearance="meadow"] .eyebtn.pendingMatch:not(.card) {
-  outline: 3px dashed rgb(var(--v-theme-primary));
-  outline-offset: calc(-3px - var(--card-gap, 3px));
+/* A separate layer: the outline stays free for the keyboard focus. */
+:root[data-appearance="meadow"] .eyebtn.pendingMatch:not(.card)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px dashed rgb(var(--v-theme-primary));
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 :root[data-appearance="meadow"] .eyebtn:not(.card):focus-visible {

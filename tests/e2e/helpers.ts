@@ -38,7 +38,7 @@ export interface TestSetConfig {
   quizReadQuestion?: boolean;
   pages: Array<{
     id: string;
-    mode: "standard" | "quiz" | "match";
+    mode: "standard" | "quiz" | "match" | "categories";
     columns: number;
     rows: number;
     cards: Array<Record<string, unknown>>;

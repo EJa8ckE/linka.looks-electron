@@ -44,8 +44,7 @@ export async function startBubbleAgent(calibrationDirectory?: string) {
     }
   );
   overlay.webContents.on("render-process-gone", () => {
-    presentation.reset();
-    overlay.hide();
+    hide();
     controller.runtime("unavailable", false, "OVERLAY_FAILED");
     app.quit();
   });

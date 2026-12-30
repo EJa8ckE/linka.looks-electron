@@ -9,6 +9,13 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   close: vi.fn(),
   controller: undefined as BubbleController | undefined,
+  overlay: undefined as
+    | {
+        webContents: EventEmitter;
+        hide: ReturnType<typeof vi.fn>;
+        isDestroyed: () => boolean;
+      }
+    | undefined,
   sources: [] as { request: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[]
 }));
 
@@ -62,14 +69,15 @@ vi.mock("../../bubble/controlChannel", () => ({
 vi.mock("../../bubble/overlayWindow", async () => {
   const { EventEmitter } = await import("node:events");
   return {
-    createBubbleOverlay: async () => ({
-      webContents: new EventEmitter(),
-      hide: vi.fn(),
-      isDestroyed: () => false,
-      destroy: vi.fn(),
-      isVisible: () => false,
-      showInactive: vi.fn()
-    })
+    createBubbleOverlay: async () =>
+      (mocks.overlay = {
+        webContents: new EventEmitter(),
+        hide: vi.fn(),
+        isDestroyed: () => false,
+        destroy: vi.fn(),
+        isVisible: () => false,
+        showInactive: vi.fn()
+      } as NonNullable<typeof mocks.overlay>)
   };
 });
 vi.mock("../../bubble/trackerProcess", () => ({
@@ -161,5 +169,25 @@ describe("Bubble agent shutdown", () => {
     expect(mocks.sources).toHaveLength(1);
     stopped();
     await vi.waitFor(() => expect(mocks.sources).toHaveLength(2));
+  });
+
+  it("hides the overlay and quits when its renderer is gone", async () => {
+    await startBubbleAgent();
+    mocks.overlay!.webContents.emit("render-process-gone");
+    expect(mocks.overlay!.hide).toHaveBeenCalled();
+    expect(mocks.app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it("quits without an error when the overlay is destroyed before its renderer is gone", async () => {
+    await startBubbleAgent();
+    const overlay = mocks.overlay!;
+    overlay.isDestroyed = () => true;
+    // Electron throws from every method of a destroyed window.
+    overlay.hide.mockImplementation(() => {
+      throw new TypeError("Object has been destroyed");
+    });
+    expect(() => overlay.webContents.emit("render-process-gone")).not.toThrow();
+    expect(mocks.controller!.snapshot().errorCode).toBe("OVERLAY_FAILED");
+    expect(mocks.app.quit).toHaveBeenCalledTimes(1);
   });
 });

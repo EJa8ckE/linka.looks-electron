@@ -257,6 +257,25 @@ test("the meadow draws a gap that still answers to gaze", async () => {
       };
     });
     expect(marks).toEqual({ invalid: true, merged: true, pending: "dashed" });
+
+    const combined = await editorCard.evaluate((element) => {
+      const shadow = (names: string[], pressed = false) => {
+        element.className = ["eyebtn", ...names].join(" ");
+        element.setAttribute("aria-pressed", String(pressed));
+        return getComputedStyle(element).boxShadow;
+      };
+      const width = (value: string) => Number(value.match(/(\d+)px inset/)?.[1] ?? 0);
+      return {
+        active: width(shadow(["active", "isInside"], true)),
+        category: width(shadow(["category-selected", "isInside"], true)),
+        pending: shadow(["pendingMatch", "selected"], true)
+      };
+    });
+    // The selection outline covers the first 4px, so the gaze frame has to reach further in.
+    expect(combined.active).toBeGreaterThan(4);
+    expect(combined.category).toBeGreaterThan(4);
+    // A solid frame under the dashed one would fill its gaps.
+    expect(combined.pending).toBe("none");
   } finally {
     await app.close();
     cleanupE2EContext(context);

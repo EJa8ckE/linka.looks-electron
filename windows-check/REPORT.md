@@ -53,8 +53,10 @@
 - `bubble-client.spec.ts`, «reuses the actual development entry file»: в тесте путь с `/`.
 - `bubble-channel`, `bubble-client`, `bubble-update-ipc`, пять тестов с `INSECURE_PROFILE`:
   особенность этого ПК, см. ниже.
-- `typingSession.spec.ts`, «preserves previous words…»: ожидается -4, получается -2. Запускается
-  только после сборки, поэтому на Mac был пропущен. Причина не выяснялась.
+- `typingSession.spec.ts`, «preserves previous words…»: ожидается -4, получается -2. Тест рассчитан
+  на маленькую тестовую модель предиктора, а сборка кладёт в `predictor-resources/` боевую.
+  Проверено на Mac (30.12.2026, d97c7d7, Node 24): с тестовой моделью проходит, с боевой падает
+  так же. Ни Windows, ни правки программы ни при чём.
 
 `typingProcess.spec.ts`, «missing model» и «corrupt model», после сборки проходят.
 

@@ -16,17 +16,29 @@
     <v-switch :id="id" v-model="exitButton" />
   </setting-row>
   <setting-row
-    v-slot="{ id, hintId }"
+    v-slot="{ titleId, hintId }"
+    action
     title="Положение строки вывода"
-    hint="Для всех обычных наборов и режима печати. Снизу доступны текст и озвучивание."
+    hint="Где показывать набранный текст: над карточками и клавишами или под ними."
   >
-    <v-select
-      :id="id"
+    <v-btn-toggle
       v-model="outputPosition"
-      :items="outputPositionOptions"
+      mandatory
+      divided
+      variant="outlined"
+      color="primary"
+      role="group"
+      :aria-labelledby="titleId"
       :aria-describedby="hintId"
-      hide-details
-    />
+    >
+      <v-btn
+        v-for="option in outputPositionOptions"
+        :key="option.value"
+        :value="option.value"
+        :aria-pressed="outputPosition === option.value"
+        >{{ option.title }}</v-btn
+      >
+    </v-btn-toggle>
   </setting-row>
   <setting-row v-slot="{ id }" title="Звук щелчка">
     <v-switch :id="id" v-model="clickSound" />
@@ -74,3 +86,15 @@ const animation = computed({
   set: (value: boolean) => store.updateButton({ animation: value })
 });
 </script>
+
+<style scoped>
+.v-btn-toggle [aria-pressed="true"] {
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary)) !important;
+  font-weight: 700;
+}
+/* Vuetify whitens a selected or hovered button, which would hide its caption. */
+.v-btn-toggle [aria-pressed="true"] :deep(.v-btn__overlay) {
+  opacity: 0 !important;
+}
+</style>

@@ -32,6 +32,7 @@ const stubs = {
   "v-icon": Slot,
   "v-text-field": true,
   "v-select": true,
+  "v-btn-toggle": true,
   "v-form": Slot,
   "v-slider": true,
   EyeButton: true

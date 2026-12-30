@@ -24,6 +24,7 @@ const Select = control("VSelect");
 const Slider = control("VSlider");
 const Color = control("VTextField");
 const Radios = control("VRadioGroup");
+const Toggle = control("VBtnToggle");
 
 const wrappers: VueWrapper[] = [];
 afterEach(() => wrappers.splice(0).forEach((wrapper) => wrapper.unmount()));
@@ -50,6 +51,7 @@ async function open(section = "") {
         VSlider: Slider,
         VTextField: Color,
         VRadioGroup: Radios,
+        VBtnToggle: Toggle,
         VBtn: Button,
         VIcon: Slot,
         VRadio: true
@@ -126,7 +128,7 @@ describe("settings sections", () => {
     ["input", "Нажимать джойстиком", Switch, false, "button.joystickActivation", false],
     ["viewing", "Способ перелистывания", Select, "hidden", "button.pageTurnMode", "hidden"],
     ["viewing", "Кнопка выхода из набора глазами", Switch, false, "ui.exitButton", false],
-    ["viewing", "Положение строки вывода", Select, "bottom", "ui.outputPosition", "bottom"],
+    ["viewing", "Положение строки вывода", Toggle, "bottom", "ui.outputPosition", "bottom"],
     ["viewing", "Звук щелчка", Switch, false, "button.clickSound", false],
     ["viewing", "Анимация изображений", Switch, false, "button.animation", false],
     ["appearance", "Основной акцент и выбор", Color, "#112233", "colors.primary", "#112233"],

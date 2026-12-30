@@ -40,16 +40,6 @@
         <v-icon>mdi-form-textbox</v-icon>
       </v-btn>
       <v-btn
-        v-if="pageMode === 'standard'"
-        flat
-        icon
-        :title="`Строка вывода: ${outputAtBottom ? 'Снизу' : 'Сверху'}. Переместить ${outputAtBottom ? 'вверх' : 'вниз'}`"
-        :aria-label="`Строка вывода: ${outputAtBottom ? 'Снизу' : 'Сверху'}`"
-        @click="store.updateUI({ outputPosition: outputAtBottom ? 'top' : 'bottom' })"
-      >
-        <v-icon>{{ outputAtBottom ? "mdi-dock-bottom" : "mdi-dock-top" }}</v-icon>
-      </v-btn>
-      <v-btn
         flat
         icon
         :color="buttonEnabled ? 'primary' : ''"
@@ -182,7 +172,6 @@ import { isPlayableMatchPage } from "@/frontend/utils/setGameLogic";
 const route = useRoute();
 const router = useRouter();
 const store = useLooksStore();
-const outputAtBottom = computed(() => store.ui.outputPosition === "bottom");
 const hiddenCards = ref<InstanceType<typeof HiddenCardsDialog>>();
 const toolsDialog = ref(false);
 const operationBusy = ref(false);

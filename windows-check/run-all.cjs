@@ -21,7 +21,7 @@ const all = [
   "covers",
   "installs",
   "openfile-args",
-  ...(process.platform === "win32" ? ["locked"] : [])
+  ...(process.platform === "win32" ? ["locked", "windows"] : [])
 ];
 const names = process.argv.length > 2 ? process.argv.slice(2) : all;
 const env = { ...process.env };

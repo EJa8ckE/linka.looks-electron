@@ -217,7 +217,10 @@ async function edit(page, name, title) {
     await page.screenshot({ path: join(shots, "failure.png") }).catch(() => {});
   } finally {
     await Promise.race([app.evaluate(({ app: x }) => x.exit(0)).catch(() => {}), wait(2000)]);
-    if (proc.exitCode === null) proc.kill("SIGKILL");
+    // On Windows proc is a cmd.exe wrapper: killing only it leaves the program running.
+    if (proc.exitCode === null && process.platform === "win32")
+      require("node:child_process").spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"]);
+    else if (proc.exitCode === null) proc.kill("SIGKILL");
     await wait(300);
     rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
     console.log(failed ? `${failed} FAILED` : "ALL OK");
